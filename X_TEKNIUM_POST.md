@@ -13,7 +13,7 @@ His card loads. RTG 95. https://gitone.langersword.in/teknium1.png
 
 ## Grounding
 
-- Commit `7464c69 fix(github): rebuild heavy years dropped by GraphQL batch`.
+- Fix: `lib/github/client.ts` rebuilds heavy years dropped by GraphQL batches.
 - Code comment: a dropped year was omitted, so lifetime totals and seasons-on-grid were understated.
 - `GET /api/card/teknium1` returns RTG 95; `/teknium1.png` returns HTTP 200.
 - `@Teknium` is the handle on his GitHub profile. `@Teknium1` is a different X account.
