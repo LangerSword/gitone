@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCard } from "@/lib/racing/engine";
 import { computeAwards, groupAwards, yearScore } from "@/lib/awards";
-import { computeDuel, weightedTally } from "@/lib/duel";
+import { computeDuel } from "@/lib/duel";
 import { STATS } from "@/lib/racing/constants";
 import type { Card, Signals, Stats, YearBreakdown } from "@/lib/racing/types";
 
@@ -142,11 +142,11 @@ describe("computeDuel", () => {
     rtg: rating,
   });
 
-  // A wins the heavy pace/endurance side; B wins the heavy racecraft side.
+  // A wins PAC/TYR/WET; B wins RAC/AWA/EXP.
   const light = { pac: 90, rac: 10, awa: 10, exp: 10, tyr: 90, wet: 90 };
   const heavy = { pac: 10, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 10 };
 
-  it("counts sectors and awards the heavier weighted score", () => {
+  it("counts sectors and awards the win", () => {
     const a = cardWith("drivera", { pac: 90, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 50 }, 80);
     const b = cardWith("driverb", { pac: 10, rac: 10, awa: 10, exp: 10, tyr: 90, wet: 50 }, 70);
     const duel = computeDuel(a, b);
@@ -154,13 +154,11 @@ describe("computeDuel", () => {
     const wins = duel.rows.filter((r) => r.winner).length;
     expect(duel.score.challenger + duel.score.opponent).toBe(wins);
     expect(duel.score).toEqual({ challenger: 4, opponent: 1 });
-    // PAC .30 + RAC .20 + AWA .15 + EXP .15 = .80; TYR .10; PHY .10 split.
-    expect(duel.weightedScore).toEqual({ challenger: 85, opponent: 15 });
     expect(duel.winner).toBe("challenger");
     expect(duel.countbackKind).toBeNull();
   });
 
-  it("uses current form, so the live fixture is a 6–0 form win", () => {
+  it("uses current form, so the live fixture is a 6–0 win", () => {
     // The live cards' shaped stats are 3–3; their current-form stats are not.
     const shapedD = { pac: 87, rac: 51, awa: 61, exp: 74, tyr: 56, wet: 67 };
     const shapedL = { pac: 96, rac: 83, awa: 65, exp: 71, tyr: 52, wet: 65 };
@@ -170,18 +168,15 @@ describe("computeDuel", () => {
     const b = cardWith("langersword", shapedL, 95, { formStats: formL, formRTG: 71, legacyPoints: 2 });
     const duel = computeDuel(a, b);
     expect(duel.score).toEqual({ challenger: 0, opponent: 6 });
-    expect(duel.weightedScore).toEqual({ challenger: 0, opponent: 100 });
     expect(duel.winner).toBe("opponent");
     expect(duel.countbackKind).toBeNull();
   });
 
-  it("a level weighted scoreline goes to legacy points first", () => {
-    // Each side wins half the weight: PAC+TYR+WET vs RAC+AWA+EXP.
+  it("a level scoreline goes to legacy points first", () => {
     const a = cardWith("a", light, 70, { legacyPoints: 1, formRTG: 70 });
     const b = cardWith("b", heavy, 80, { legacyPoints: 4, formRTG: 70 });
     const duel = computeDuel(a, b);
     expect(duel.score).toEqual({ challenger: 3, opponent: 3 });
-    expect(duel.weightedScore).toEqual({ challenger: 50, opponent: 50 });
     expect(duel.winner).toBe("opponent");
     expect(duel.onCountback).toBe(true);
     expect(duel.countbackKind).toBe("legacy");
@@ -192,13 +187,12 @@ describe("computeDuel", () => {
     const a = cardWith("a", light, 95, { legacyPoints: 2, formRTG: 70 });
     const b = cardWith("b", heavy, 70, { legacyPoints: 2, formRTG: 80 });
     const duel = computeDuel(a, b);
-    expect(duel.weightedScore).toEqual({ challenger: 50, opponent: 50 });
     expect(duel.score).toEqual({ challenger: 3, opponent: 3 });
     expect(duel.winner).toBe("opponent");
     expect(duel.countbackKind).toBe("form");
   });
 
-  it("level weighted, legacy and form is a draw", () => {
+  it("level scoreline, legacy and form is a draw", () => {
     const a = cardWith("a", light, 95, { legacyPoints: 2, formRTG: 70 });
     const b = cardWith("b", heavy, 70, { legacyPoints: 2, formRTG: 70 });
     const duel = computeDuel(a, b);
@@ -207,24 +201,14 @@ describe("computeDuel", () => {
     expect(duel.countbackKind).toBeNull();
   });
 
-  it("uses the sector count to break a level weighted score", () => {
-    // A takes PAC (.30) alone; B takes AWA+EXP (.15+.15). The three draws
-    // split .30, so weight is 50–50 and B's extra row decides it.
+  it("awards the side that wins more sectors", () => {
+    // A takes PAC alone; B takes AWA+EXP. The three draws score for neither.
     const a = cardWith("a", { pac: 90, rac: 50, awa: 10, exp: 10, tyr: 50, wet: 50 }, 75);
     const b = cardWith("b", { pac: 10, rac: 50, awa: 90, exp: 90, tyr: 50, wet: 50 }, 75);
     const duel = computeDuel(a, b);
     expect(duel.score).toEqual({ challenger: 1, opponent: 2 });
-    expect(duel.weightedScore).toEqual({ challenger: 50, opponent: 50 });
     expect(duel.winner).toBe("opponent");
     expect(duel.countbackKind).toBeNull();
-  });
-
-  it("accumulates weighted points only for resolved rows", () => {
-    const { rows } = computeDuel(cardWith("a", light, 80), cardWith("b", heavy, 70));
-    expect(weightedTally(rows.slice(0, 1))).toEqual({ challenger: 30, opponent: 0 });
-    expect(weightedTally(rows.slice(0, 3))).toEqual({ challenger: 30, opponent: 35 });
-    expect(weightedTally(rows.slice(0, 4))).toEqual({ challenger: 30, opponent: 50 });
-    expect(weightedTally(rows)).toEqual({ challenger: 50, opponent: 50 });
   });
 
   it("calls a same-login race a test session", () => {

@@ -24,5 +24,5 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
     }
   }
 
-  return cachedPng(`poster:v37:${username.toLowerCase()}/${opponent.toLowerCase()}`, render);
+  return cachedPng(`poster:v38:${username.toLowerCase()}/${opponent.toLowerCase()}`, render);
 }
