@@ -237,10 +237,6 @@ export function ReportHeader({ card, accent }: { card: Card; accent: string }) {
             <span aria-hidden>·</span>
             <span>{card.constructor.name.toUpperCase()}</span>
             <span aria-hidden>·</span>
-            <span>FORM {card.formRTG}</span>
-            <span aria-hidden>·</span>
-            <span style={{ color: accent }}>LEGACY +{card.legacyPoints}</span>
-            <span aria-hidden>·</span>
             <a
               href={`https://github.com/${card.login}`}
               target="_blank"

@@ -115,9 +115,6 @@ function DriverSide({ card, plateSrc, avatar, left, winner, angle = 0 }: { card:
       <div style={{ position: "absolute", left: "13%", top: "8%", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontFamily: "JBMono", fontSize: 8, fontWeight: 700, letterSpacing: 2, color: withAlpha(ink, 0.7) }}>RTG</div>
         <div style={{ display: "flex", fontFamily: "Titillium", fontWeight: 800, fontSize: 46, lineHeight: 1, color: ink }}>{card.rtg}</div>
-        <div style={{ display: "flex", marginTop: 2, fontFamily: "JBMono", fontSize: 7, fontWeight: 700, letterSpacing: 1, color: withAlpha(ink, 0.7) }}>
-          FORM {card.formRTG} · LEGACY +{card.legacyPoints}
-        </div>
       </div>
       <div style={{ position: "absolute", left: "13%", top: "27%", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontFamily: "JBMono", fontSize: 8, fontWeight: 700, letterSpacing: 2, color: withAlpha(ink, 0.7) }}>NO.</div>
@@ -202,15 +199,15 @@ function SectorBoard({ duel, aColor, bColor, teaser }: { duel: Duel; aColor: str
 
 export async function renderBattleImage(a: Card, b: Card, teaser = false): Promise<Response> {
   const duel = computeDuel(a, b);
-  const { score, weightedScore, winner, countbackKind, testSession } = duel;
+  const { score, winner, countbackKind, testSession } = duel;
   const winnerCard = winner === "challenger" ? a : winner === "opponent" ? b : null;
   const countbackLabel =
     countbackKind === "legacy" ? "LEGACY COUNTBACK" : countbackKind === "form" ? "FORM COUNTBACK" : null;
   const sub = testSession
     ? "SAME DRIVER, BOTH CARS"
     : winner
-      ? `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · ${score.challenger}-${score.opponent} ON SECTORS${countbackLabel ? ` · ${countbackLabel}` : ""}`
-      : `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · LEVEL ON FORM`;
+      ? `${score.challenger}-${score.opponent} ON SECTORS${countbackLabel ? ` · ${countbackLabel}` : ""}`
+      : `${score.challenger}-${score.opponent} ON SECTORS · DEAD HEAT`;
 
   const pa = pickPlate(a);
   const pb = pickPlate(b);
@@ -288,8 +285,8 @@ export async function renderBattleImage(a: Card, b: Card, teaser = false): Promi
           </div>
           {!teaser && (
             <div style={{ display: "flex", marginTop: 4, padding: "5px 18px", borderRadius: 999, border: "1px solid rgba(240,232,216,0.16)", background: "rgba(240,232,216,0.05)", alignItems: "center" }}>
-              <span style={{ display: "flex", fontFamily: "JBMono", fontSize: 11, fontWeight: 700, letterSpacing: 3, color: "#9aa39c" }}>FORM</span>
-              <span style={{ display: "flex", marginLeft: 12, fontFamily: "JBMono", fontSize: 18, fontWeight: 800, color: "#d6854a" }}>{weightedScore.challenger} - {weightedScore.opponent}</span>
+              <span style={{ display: "flex", fontFamily: "JBMono", fontSize: 11, fontWeight: 700, letterSpacing: 3, color: "#9aa39c" }}>SECTORS</span>
+              <span style={{ display: "flex", marginLeft: 12, fontFamily: "JBMono", fontSize: 18, fontWeight: 800, color: "#d6854a" }}>{score.challenger} - {score.opponent}</span>
             </div>
           )}
         </div>
