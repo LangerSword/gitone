@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { dominanceShare, tallyRows, type Duel, type DuelRow, type DuelSide } from "@/lib/duel";
+import { tallyRows, weightedTally, type Duel, type DuelRow, type DuelSide } from "@/lib/duel";
 import type { Card } from "@/lib/racing/types";
 import { formatCount } from "@/lib/format";
 import { cardDisplayName } from "@/lib/text";
@@ -11,7 +11,7 @@ import { DriverCard26 } from "@/components/DriverCard26";
 import { LapTelemetry } from "@/components/LapTelemetry";
 import { BattleActions } from "@/components/BattleActions";
 import { resolveCardTheme, rgba } from "@/components/finishTheme";
-import { GOAT_LOGIN, GOAT_LOGINS } from "@/lib/racing/constants";
+import { GOAT_LOGIN, GOAT_LOGINS, RTG_WEIGHTS } from "@/lib/racing/constants";
 
 /* The versus broadcast, gitfut-style: a phased reveal driven by the pure
    sequencer in lib/reveal. Walkout (both cars enter from their sides) →
@@ -57,18 +57,23 @@ function ScoreDigit({ value, accent }: { value: number; accent: string }) {
   );
 }
 
-// The live scoreline + dominance split bar. Lives in the centre column between
-// the two cars on desktop, above them on mobile. Ticks with resolved rows only.
+// The live scoreline + weight split bar. Lives in the centre column between
+// the two cars on desktop, above them on mobile. The headline digits are the
+// weighted points (PAC 30, RAC 20, AWA/EXP 15, TYR/WET 10), so a 3–3 on
+// sectors can still read 65–35. The small line under the bar keeps the raw
+// sector count visible. Ticks with resolved rows only.
 function Scoreline({
   scoreA,
   scoreB,
-  pctA,
+  sectorA,
+  sectorB,
   aColor,
   bColor,
 }: {
   scoreA: number;
   scoreB: number;
-  pctA: number;
+  sectorA: number;
+  sectorB: number;
   aColor: string;
   bColor: string;
 }) {
@@ -77,25 +82,27 @@ function Scoreline({
       <div className="flex items-end justify-between">
         <ScoreDigit value={scoreA} accent={aColor} />
         <span className="mono pb-1.5 text-[10.5px] font-bold tracking-[0.16em]" style={{ color: "var(--dim)" }}>
-          SECTORS WON
+          FORM WEIGHT
         </span>
         <ScoreDigit value={scoreB} accent={bColor} />
       </div>
       <div className="mt-2 flex h-2.5 overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.09)" }}>
         <div
           className="h-full"
-          style={{ width: `${pctA}%`, background: aColor, transition: "width .7s cubic-bezier(.16,1,.3,1)" }}
+          style={{ width: `${scoreA}%`, background: aColor, transition: "width .7s cubic-bezier(.16,1,.3,1)" }}
         />
-        {/* both halves wear their own livery at (near) full strength — the
-            split reads by width, never by one side going grey */}
-        <div className="h-full flex-1" style={{ background: rgba(bColor, 0.9) }} />
+        {/* both sides wear their own livery at (near) full strength; the
+            unresolved remainder stays the neutral track, so the live bar is
+            true progress, not a two-colour split that outruns the score */}
+        <div
+          className="h-full"
+          style={{ width: `${scoreB}%`, background: rgba(bColor, 0.9), transition: "width .7s cubic-bezier(.16,1,.3,1)" }}
+        />
       </div>
-      {/* the dominance split, spoken in numbers — each side's share of the
-          raw stat totals, in that side's own ink */}
       <div className="mono mt-1.5 flex w-full items-center justify-between text-[10.5px] font-bold tracking-[0.14em]" style={{ color: "var(--dim)" }}>
-        <span style={{ color: aColor }}>{pctA}%</span>
-        <span>DOMINANCE</span>
-        <span style={{ color: bColor }}>{100 - pctA}%</span>
+        <span style={{ color: aColor }}>{sectorA}</span>
+        <span>SECTORS</span>
+        <span style={{ color: bColor }}>{sectorB}</span>
       </div>
     </div>
   );
@@ -223,7 +230,7 @@ function SectorRow({
       </div>
       <div data-sector-centre className="flex flex-col items-center gap-0.5">
         <span className="mono text-[11.5px] font-bold leading-[1.25] tracking-[0.18em]" style={{ color: "var(--dim)" }}>
-          {row.label}
+          {row.label} <span style={{ opacity: 0.55 }}>{Math.round(RTG_WEIGHTS[row.key] * 100)}</span>
         </span>
         <span
           className="mono text-[11px] font-bold leading-[1.25] tracking-[0.08em]"
@@ -333,7 +340,10 @@ function Corner({
           {cardDisplayName(card.name)}
         </div>
         <div className="mono mt-1 text-[11.5px] tracking-[0.12em]" style={{ color: "var(--faint)" }}>
-          #{String(card.number).padStart(2, "0")} · RTG <span style={{ color: card.constructor.color }}>{card.rtg}</span>
+          #{String(card.number).padStart(2, "0")} · CARD RTG <span style={{ color: card.constructor.color }}>{card.rtg}</span>
+        </div>
+        <div className="mono mt-0.5 text-[10px] tracking-[0.12em]" style={{ color: "var(--faint)" }}>
+          FORM {card.formRTG} · LEGACY +{card.legacyPoints}
         </div>
       </div>
     </div>
@@ -341,7 +351,7 @@ function Corner({
 }
 
 export function DuelView({ duel }: { duel: Duel }) {
-  const { challenger, opponent, rows, score, winner, onCountback, testSession } = duel;
+  const { challenger, opponent, rows, score, weightedScore, winner, countbackKind, testSession } = duel;
   const aColor = tierColor(challenger);
   const bColor = tierColor(opponent);
 
@@ -353,14 +363,20 @@ export function DuelView({ duel }: { duel: Duel }) {
   // Scoreline as currently visible: only rows the shootout has resolved count,
   // so the scoreboard and the stadium lights always agree with what's on screen.
   const visible = rows.slice(0, shown);
-  const { a: scoreA, b: scoreB } = tallyRows(visible);
-  const pctA = dominanceShare(visible);
+  const sectorWins = tallyRows(visible);
+  const weightPoints = weightedTally(visible);
 
   const focus: DuelSide | null = stamped ? winner : null;
   const winnerCard: Card | null =
     winner === "challenger" ? challenger : winner === "opponent" ? opponent : null;
   const loserCard: Card | null =
     winner === "challenger" ? opponent : winner === "opponent" ? challenger : null;
+  // Share copy names the winner, so put their score first — the on-page
+  // scoreline stays challenger-opponent.
+  const winnerWeight = winner === "challenger" ? weightedScore.challenger : weightedScore.opponent;
+  const loserWeight = winner === "challenger" ? weightedScore.opponent : weightedScore.challenger;
+  const winnerSectors = winner === "challenger" ? score.challenger : score.opponent;
+  const loserSectors = winner === "challenger" ? score.opponent : score.challenger;
   // The winner banner is the trophy moment — always championship gold (a warm,
   // celebratory read) regardless of the winner's cool tier, with a clean shimmer.
   const resultAccent = winnerCard ? "#f5d67b" : "var(--f1-red)";
@@ -369,12 +385,14 @@ export function DuelView({ duel }: { duel: Duel }) {
   // The fixture eyebrow names the broadcast, never the result — only the flag
   // banner below says CHEQUERED FLAG, so the headline is never duplicated.
   const status = stamped ? "SCOUT DUEL" : shown === 0 ? "LIGHTS OUT" : "LIVE";
+  const countbackLabel =
+    countbackKind === "legacy" ? "LEGACY COUNTBACK" : countbackKind === "form" ? "FORM COUNTBACK" : null;
 
-  // X copy: both drivers named (both audiences), the sector score, what the
-  // numbers are made of, then the CTA.
+  // X copy: both drivers named (both audiences), the weighted result and the
+  // raw sector count, what the numbers are made of, then the CTA.
   const shareText = winnerCard
-    ? `🏁 ${cardDisplayName(winnerCard.name)} takes the gitone duel ${score.challenger}-${score.opponent} vs ${cardDisplayName(loserCard!.name)} — six sectors of real GitHub numbers, scored like F1. race your own rival →`
-    : `🏁 dead heat ${score.challenger}-${score.opponent} on the gitone grid — level on RTG, real GitHub numbers. settle it with your own rival →`;
+    ? `🏁 ${cardDisplayName(winnerCard.name)} takes the gitone duel ${winnerWeight}-${loserWeight} on current form (${winnerSectors}-${loserSectors} on sectors) vs ${cardDisplayName(loserCard!.name)} — six sectors of real GitHub numbers, scored like F1. race your own rival →`
+    : `🏁 dead heat ${weightedScore.challenger}-${weightedScore.opponent} on current form (${score.challenger}-${score.opponent} on sectors) on the gitone grid — level on form and legacy, real GitHub numbers. settle it with your own rival →`;
 
   // Both fixture names share one size — the longer login sets it, shrinking
   // smoothly for long handles so neither side shoves the VS badge off centre.
@@ -403,14 +421,14 @@ export function DuelView({ duel }: { duel: Duel }) {
           className="absolute inset-y-0 left-0 w-[62%] transition-opacity duration-700"
           style={{
             background: `radial-gradient(85% 70% at 18% 30%, ${rgba(aColor, 0.5)}, transparent 70%)`,
-            opacity: 0.28 + scoreA * 0.11 + (focus === "challenger" ? 0.16 : 0),
+            opacity: 0.28 + (weightPoints.challenger / 100) * 0.33 + (focus === "challenger" ? 0.16 : 0),
           }}
         />
         <div
           className="absolute inset-y-0 right-0 w-[62%] transition-opacity duration-700"
           style={{
             background: `radial-gradient(85% 70% at 82% 30%, ${rgba(bColor, 0.5)}, transparent 70%)`,
-            opacity: 0.28 + scoreB * 0.11 + (focus === "opponent" ? 0.16 : 0),
+            opacity: 0.28 + (weightPoints.opponent / 100) * 0.33 + (focus === "opponent" ? 0.16 : 0),
           }}
         />
       </div>
@@ -486,7 +504,7 @@ export function DuelView({ duel }: { duel: Duel }) {
                 <div className="flex items-center justify-center gap-2.5">
                   <span aria-hidden className="h-px w-[clamp(20px,4vw,40px)]" style={{ background: `linear-gradient(90deg, transparent, ${resultAccent})` }} />
                   <span className="mono text-[11px] font-bold tracking-[0.3em]" style={{ color: resultAccent }}>
-                    {testSession ? "TEST SESSION" : onCountback ? "RTG COUNTBACK" : "CHEQUERED FLAG"}
+                    {testSession ? "TEST SESSION" : countbackLabel ?? "CHEQUERED FLAG"}
                   </span>
                   <span aria-hidden className="h-px w-[clamp(20px,4vw,40px)]" style={{ background: `linear-gradient(90deg, ${resultAccent}, transparent)` }} />
                 </div>
@@ -528,8 +546,8 @@ export function DuelView({ duel }: { duel: Duel }) {
                   {testSession
                     ? "SAME DRIVER, BOTH CARS. ALWAYS A DRAW"
                     : winner
-                      ? `${score.challenger}-${score.opponent} ON SECTORS${onCountback ? " · RTG COUNTBACK" : ""}`
-                      : `${score.challenger}-${score.opponent} ON SECTORS · LEVEL ON RTG`}
+                      ? `${winnerWeight}-${loserWeight} ON FORM WEIGHT · ${winnerSectors}-${loserSectors} ON SECTORS${countbackLabel ? ` · ${countbackLabel}` : ""}`
+                      : `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · LEVEL ON FORM`}
                 </p>
               </div>
             ) : (
@@ -560,7 +578,14 @@ export function DuelView({ duel }: { duel: Duel }) {
             <span className="mono text-[11px] font-bold tracking-[0.2em]" style={{ color: "var(--faint)" }}>
               HEAD TO HEAD
             </span>
-            <Scoreline scoreA={scoreA} scoreB={scoreB} pctA={pctA} aColor={aColor} bColor={bColor} />
+            <Scoreline
+              scoreA={weightPoints.challenger}
+              scoreB={weightPoints.opponent}
+              sectorA={sectorWins.a}
+              sectorB={sectorWins.b}
+              aColor={aColor}
+              bColor={bColor}
+            />
           </div>
           <Corner card={opponent} role="RIVAL" side="opponent" focus={focus} stamped={stamped} />
         </div>
@@ -568,6 +593,9 @@ export function DuelView({ duel }: { duel: Duel }) {
         {/* sector shootout — spans the shared container so its edges line up
             with the fixture and the card row above. */}
         <div data-duel-sectors className="mt-8 w-full border-t" style={{ borderColor: "var(--line)" }}>
+          <div className="mono py-2.5 text-center text-[10.5px] font-bold tracking-[0.14em]" style={{ color: "var(--faint)" }}>
+            SECTOR FORM · CURRENT SEASON · CARD RTG INCLUDES CAREER LEGACY
+          </div>
           {rows.map((r, i) => (
             <SectorRow key={r.key} row={r} resolved={i < shown} aColor={aColor} bColor={bColor} />
           ))}
@@ -643,16 +671,16 @@ export function DuelView({ duel }: { duel: Duel }) {
                 bColor,
                 subtitle: testSession
                   ? "SAME DRIVER, BOTH CARS"
-                  : `${score.challenger}-${score.opponent} ON SECTORS${onCountback ? " · RTG COUNTBACK" : winner ? "" : " · LEVEL ON RTG"}`,
+                  : `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · ${score.challenger}-${score.opponent} ON SECTORS${countbackLabel ? " · " + countbackLabel : winner ? "" : " · LEVEL ON FORM"}`,
               }}
             />
           </div>
 
           <p data-export-exclude className="mono mt-6 text-center text-[11.5px] leading-relaxed tracking-[0.08em]" style={{ color: "var(--dim)" }}>
-            EXP EXPERIENCE · RAC RACECRAFT · AWA AWARENESS · PAC PACE · BOTH 90+ READS PURPLE · RTG BREAKS A LEVEL SCORELINE
+            EXP EXPERIENCE · RAC RACECRAFT · AWA AWARENESS · PAC PACE · BOTH 90+ READS PURPLE · SECTORS USE CURRENT FORM
           </p>
           <p data-export-exclude className="mono mt-1.5 text-center text-[11px] leading-relaxed tracking-[0.08em]" style={{ color: "var(--faint)" }}>
-            EACH SIDE KEEPS ITS LIVERY COLOUR · <span style={{ color: "var(--green)" }}>GREEN +N</span> = CHALLENGER TAKES THE SECTOR
+            PAC 30 · RAC 20 · AWA/EXP 15 · TYR/WET 10 · LEGACY POINTS BREAK A LEVEL FORM MATCH
           </p>
         </div>
       </div>

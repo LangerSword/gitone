@@ -156,7 +156,10 @@ export async function composeVersusPng(
   text(ctx, "VS", W / 2, 285, "italic 900 118px DIN, Arial, sans-serif", "#f0e8d8", "center");
   ctx.restore();
 
-  if (duel) drawSectors(ctx, duel);
+  if (duel) {
+    text(ctx, "SECTOR FORM", 330, 270, "700 9px JBMono, monospace", "#9aa39c");
+    drawSectors(ctx, duel);
+  }
 
   text(ctx, "gitone.langersword.in · season 26", W / 2, 608, "500 12px JBMono, monospace", "#9aa39c", "center");
 

@@ -53,6 +53,12 @@ five decisions carry the product:
 5. **the driver number is permanent.** constructors carry their own livery and
    car spec from the headline language.
 
+Duels use a separate **current-form** scale: this season's commits, PRs,
+reviews, issues, active weeks/days and languages. Career totals, stars and
+followers stay out of the six rows; they feed **LEGACY** points (0–11), which
+break a level duel. The card's RTG remains the career-shaped collectible
+rating; the duel shows FORM and LEGACY beside it.
+
 ## run it
 
 ```bash

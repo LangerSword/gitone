@@ -19,7 +19,7 @@ export async function POST(req: Request) {
 
   let key: string;
   if (kind === "card" && LOGIN.test(login)) key = cardCacheKey(login, country, team);
-  else if (kind === "teaser" && LOGIN.test(a) && LOGIN.test(b)) key = `poster-teaser:v46:${a}/${b}`;
+  else if (kind === "teaser" && LOGIN.test(a) && LOGIN.test(b)) key = `poster-teaser:v47:${a}/${b}`;
   else return new Response("invalid", { status: 400 });
 
   const bytes = Buffer.from(await req.arrayBuffer());
