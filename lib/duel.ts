@@ -1,5 +1,5 @@
 import type { Card, StatKey } from "./racing/types";
-import { METRIC_CAPS, STAT_LABELS, STATS } from "./racing/constants";
+import { METRIC_CAPS, RTG_WEIGHTS, STAT_LABELS, STATS } from "./racing/constants";
 
 export type DuelSide = "challenger" | "opponent";
 
@@ -23,9 +23,15 @@ export interface Duel {
   opponent: Card;
   rows: DuelRow[];
   score: Record<DuelSide, number>;
+  /**
+   * Sector wins weighted by the same importance RTG uses (PAC 30%, RAC 20%,
+   * AWA/EXP 15%, TYR/WET 10%). A drawn sector splits its weight. Values are
+   * 0–100 and sum to 100 once every row is resolved.
+   */
+  weightedScore: Record<DuelSide, number>;
   /** null = Draw. */
   winner: DuelSide | null;
-  /** true when a level scoreline was decided by RTG (countback). */
+  /** true when a level weighted scoreline was decided by RTG (countback). */
   onCountback: boolean;
   /** Same login in both cars — a test session, always a Draw. */
   testSession: boolean;
@@ -51,6 +57,26 @@ export function tallyRows(rows: DuelRow[]): { a: number; b: number } {
     a: rows.filter((r) => r.winner === "challenger").length,
     b: rows.filter((r) => r.winner === "opponent").length,
   };
+}
+
+// A sector is not worth one flat point. Weight each win by the same share RTG
+// gives that attribute, so a PAC win carries three times a WET win and a 3–3
+// scoreline is no longer automatically a dead heat. Drawn rows split their
+// weight, keeping the two sides summing to 100 once all six resolve. Card
+// values still come from the card; this only changes what a win is worth.
+export function weightedTally(rows: DuelRow[]): { challenger: number; opponent: number } {
+  let challenger = 0;
+  let opponent = 0;
+  for (const row of rows) {
+    const weight = RTG_WEIGHTS[row.key];
+    if (row.winner === "challenger") challenger += weight;
+    else if (row.winner === "opponent") opponent += weight;
+    else {
+      challenger += weight / 2;
+      opponent += weight / 2;
+    }
+  }
+  return { challenger: Math.round(challenger * 100), opponent: Math.round(opponent * 100) };
 }
 
 // Dominance — how one-sided the race reads. Scoreline-first, margins season
@@ -96,12 +122,17 @@ export function computeDuel(challenger: Card, opponent: Card): Duel {
     challenger: tally.a,
     opponent: tally.b,
   };
+  const weightedScore = weightedTally(rows);
 
-  // Scoreline first; RTG countback only when level; Draw when both level.
+  // Weight first: a 3–3 of PAC/RAC/AWA against EXP/TYR/WET is a 65–35 win,
+  // not a draw. Row count only breaks a level weighted score; RTG is the last
+  // resort, so the penalties step stops being the routine home of every 3–3.
   let winner: DuelSide | null = null;
   let onCountback = false;
   if (!testSession) {
-    if (score.challenger !== score.opponent) {
+    if (weightedScore.challenger !== weightedScore.opponent) {
+      winner = weightedScore.challenger > weightedScore.opponent ? "challenger" : "opponent";
+    } else if (score.challenger !== score.opponent) {
       winner = score.challenger > score.opponent ? "challenger" : "opponent";
     } else if (challenger.rtg !== opponent.rtg) {
       winner = challenger.rtg > opponent.rtg ? "challenger" : "opponent";
@@ -120,6 +151,7 @@ export function computeDuel(challenger: Card, opponent: Card): Duel {
     opponent,
     rows,
     score,
+    weightedScore,
     winner,
     onCountback,
     testSession,

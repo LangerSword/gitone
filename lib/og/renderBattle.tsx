@@ -199,13 +199,13 @@ function SectorBoard({ duel, aColor, bColor, teaser }: { duel: Duel; aColor: str
 
 export async function renderBattleImage(a: Card, b: Card, teaser = false): Promise<Response> {
   const duel = computeDuel(a, b);
-  const { score, winner, onCountback, testSession } = duel;
+  const { score, weightedScore, winner, onCountback, testSession } = duel;
   const winnerCard = winner === "challenger" ? a : winner === "opponent" ? b : null;
   const sub = testSession
     ? "SAME DRIVER, BOTH CARS"
     : winner
-      ? `${score.challenger}-${score.opponent} ON SECTORS${onCountback ? " · RTG COUNTBACK" : ""}`
-      : `${score.challenger}-${score.opponent} ON SECTORS · LEVEL ON RTG`;
+      ? `${weightedScore.challenger}-${weightedScore.opponent} ON RATING WEIGHT · ${score.challenger}-${score.opponent} ON SECTORS${onCountback ? " · RTG COUNTBACK" : ""}`
+      : `${weightedScore.challenger}-${weightedScore.opponent} ON RATING WEIGHT · LEVEL ON RTG`;
 
   const pa = pickPlate(a);
   const pb = pickPlate(b);
@@ -278,8 +278,8 @@ export async function renderBattleImage(a: Card, b: Card, teaser = false): Promi
           </div>
           {!teaser && (
             <div style={{ display: "flex", marginTop: 4, padding: "5px 18px", borderRadius: 999, border: "1px solid rgba(240,232,216,0.16)", background: "rgba(240,232,216,0.05)", alignItems: "center" }}>
-              <span style={{ display: "flex", fontFamily: "JBMono", fontSize: 11, fontWeight: 700, letterSpacing: 3, color: "#9aa39c" }}>SECTORS</span>
-              <span style={{ display: "flex", marginLeft: 12, fontFamily: "JBMono", fontSize: 18, fontWeight: 800, color: "#d6854a" }}>{score.challenger} - {score.opponent}</span>
+              <span style={{ display: "flex", fontFamily: "JBMono", fontSize: 11, fontWeight: 700, letterSpacing: 3, color: "#9aa39c" }}>WEIGHT</span>
+              <span style={{ display: "flex", marginLeft: 12, fontFamily: "JBMono", fontSize: 18, fontWeight: 800, color: "#d6854a" }}>{weightedScore.challenger} - {weightedScore.opponent}</span>
             </div>
           )}
         </div>
