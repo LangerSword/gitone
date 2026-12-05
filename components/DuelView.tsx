@@ -82,7 +82,7 @@ function Scoreline({
       <div className="flex items-end justify-between">
         <ScoreDigit value={scoreA} accent={aColor} />
         <span className="mono pb-1.5 text-[10.5px] font-bold tracking-[0.16em]" style={{ color: "var(--dim)" }}>
-          RATING WEIGHT
+          FORM WEIGHT
         </span>
         <ScoreDigit value={scoreB} accent={bColor} />
       </div>
@@ -340,7 +340,10 @@ function Corner({
           {cardDisplayName(card.name)}
         </div>
         <div className="mono mt-1 text-[11.5px] tracking-[0.12em]" style={{ color: "var(--faint)" }}>
-          #{String(card.number).padStart(2, "0")} · RTG <span style={{ color: card.constructor.color }}>{card.rtg}</span>
+          #{String(card.number).padStart(2, "0")} · CARD RTG <span style={{ color: card.constructor.color }}>{card.rtg}</span>
+        </div>
+        <div className="mono mt-0.5 text-[10px] tracking-[0.12em]" style={{ color: "var(--faint)" }}>
+          FORM {card.formRTG} · LEGACY +{card.legacyPoints}
         </div>
       </div>
     </div>
@@ -348,7 +351,7 @@ function Corner({
 }
 
 export function DuelView({ duel }: { duel: Duel }) {
-  const { challenger, opponent, rows, score, weightedScore, winner, onCountback, testSession } = duel;
+  const { challenger, opponent, rows, score, weightedScore, winner, countbackKind, testSession } = duel;
   const aColor = tierColor(challenger);
   const bColor = tierColor(opponent);
 
@@ -382,12 +385,14 @@ export function DuelView({ duel }: { duel: Duel }) {
   // The fixture eyebrow names the broadcast, never the result — only the flag
   // banner below says CHEQUERED FLAG, so the headline is never duplicated.
   const status = stamped ? "SCOUT DUEL" : shown === 0 ? "LIGHTS OUT" : "LIVE";
+  const countbackLabel =
+    countbackKind === "legacy" ? "LEGACY COUNTBACK" : countbackKind === "form" ? "FORM COUNTBACK" : null;
 
   // X copy: both drivers named (both audiences), the weighted result and the
   // raw sector count, what the numbers are made of, then the CTA.
   const shareText = winnerCard
-    ? `🏁 ${cardDisplayName(winnerCard.name)} takes the gitone duel ${winnerWeight}-${loserWeight} on rating weight (${winnerSectors}-${loserSectors} on sectors) vs ${cardDisplayName(loserCard!.name)} — six sectors of real GitHub numbers, scored like F1. race your own rival →`
-    : `🏁 dead heat ${weightedScore.challenger}-${weightedScore.opponent} on rating weight (${score.challenger}-${score.opponent} on sectors) on the gitone grid — level on RTG, real GitHub numbers. settle it with your own rival →`;
+    ? `🏁 ${cardDisplayName(winnerCard.name)} takes the gitone duel ${winnerWeight}-${loserWeight} on current form (${winnerSectors}-${loserSectors} on sectors) vs ${cardDisplayName(loserCard!.name)} — six sectors of real GitHub numbers, scored like F1. race your own rival →`
+    : `🏁 dead heat ${weightedScore.challenger}-${weightedScore.opponent} on current form (${score.challenger}-${score.opponent} on sectors) on the gitone grid — level on form and legacy, real GitHub numbers. settle it with your own rival →`;
 
   // Both fixture names share one size — the longer login sets it, shrinking
   // smoothly for long handles so neither side shoves the VS badge off centre.
@@ -499,7 +504,7 @@ export function DuelView({ duel }: { duel: Duel }) {
                 <div className="flex items-center justify-center gap-2.5">
                   <span aria-hidden className="h-px w-[clamp(20px,4vw,40px)]" style={{ background: `linear-gradient(90deg, transparent, ${resultAccent})` }} />
                   <span className="mono text-[11px] font-bold tracking-[0.3em]" style={{ color: resultAccent }}>
-                    {testSession ? "TEST SESSION" : onCountback ? "RTG COUNTBACK" : "CHEQUERED FLAG"}
+                    {testSession ? "TEST SESSION" : countbackLabel ?? "CHEQUERED FLAG"}
                   </span>
                   <span aria-hidden className="h-px w-[clamp(20px,4vw,40px)]" style={{ background: `linear-gradient(90deg, ${resultAccent}, transparent)` }} />
                 </div>
@@ -541,8 +546,8 @@ export function DuelView({ duel }: { duel: Duel }) {
                   {testSession
                     ? "SAME DRIVER, BOTH CARS. ALWAYS A DRAW"
                     : winner
-                      ? `${winnerWeight}-${loserWeight} ON RATING WEIGHT · ${winnerSectors}-${loserSectors} ON SECTORS${onCountback ? " · RTG COUNTBACK" : ""}`
-                      : `${weightedScore.challenger}-${weightedScore.opponent} ON RATING WEIGHT · LEVEL ON RTG`}
+                      ? `${winnerWeight}-${loserWeight} ON FORM WEIGHT · ${winnerSectors}-${loserSectors} ON SECTORS${countbackLabel ? ` · ${countbackLabel}` : ""}`
+                      : `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · LEVEL ON FORM`}
                 </p>
               </div>
             ) : (
@@ -588,6 +593,9 @@ export function DuelView({ duel }: { duel: Duel }) {
         {/* sector shootout — spans the shared container so its edges line up
             with the fixture and the card row above. */}
         <div data-duel-sectors className="mt-8 w-full border-t" style={{ borderColor: "var(--line)" }}>
+          <div className="mono py-2.5 text-center text-[10.5px] font-bold tracking-[0.14em]" style={{ color: "var(--faint)" }}>
+            SECTOR FORM · CURRENT SEASON · CARD RTG INCLUDES CAREER LEGACY
+          </div>
           {rows.map((r, i) => (
             <SectorRow key={r.key} row={r} resolved={i < shown} aColor={aColor} bColor={bColor} />
           ))}
@@ -663,16 +671,16 @@ export function DuelView({ duel }: { duel: Duel }) {
                 bColor,
                 subtitle: testSession
                   ? "SAME DRIVER, BOTH CARS"
-                  : `${weightedScore.challenger}-${weightedScore.opponent} ON RATING WEIGHT · ${score.challenger}-${score.opponent} ON SECTORS${onCountback ? " · RTG COUNTBACK" : winner ? "" : " · LEVEL ON RTG"}`,
+                  : `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · ${score.challenger}-${score.opponent} ON SECTORS${countbackLabel ? " · " + countbackLabel : winner ? "" : " · LEVEL ON FORM"}`,
               }}
             />
           </div>
 
           <p data-export-exclude className="mono mt-6 text-center text-[11.5px] leading-relaxed tracking-[0.08em]" style={{ color: "var(--dim)" }}>
-            EXP EXPERIENCE · RAC RACECRAFT · AWA AWARENESS · PAC PACE · BOTH 90+ READS PURPLE · SECTORS WEIGHTED BY RTG
+            EXP EXPERIENCE · RAC RACECRAFT · AWA AWARENESS · PAC PACE · BOTH 90+ READS PURPLE · SECTORS USE CURRENT FORM
           </p>
           <p data-export-exclude className="mono mt-1.5 text-center text-[11px] leading-relaxed tracking-[0.08em]" style={{ color: "var(--faint)" }}>
-            PAC 30 · RAC 20 · AWA/EXP 15 · TYR/WET 10 · RTG BREAKS A LEVEL WEIGHTED SCORE
+            PAC 30 · RAC 20 · AWA/EXP 15 · TYR/WET 10 · LEGACY POINTS BREAK A LEVEL FORM MATCH
           </p>
         </div>
       </div>

@@ -128,11 +128,23 @@ describe("buildCard", () => {
 });
 
 describe("computeDuel", () => {
-  const cardWith = (login: string, stats: Stats, rtg: number): Card => ({
+  const cardWith = (
+    login: string,
+    stats: Stats,
+    rating: number,
+    opts: { formStats?: Stats; formRTG?: number; legacyPoints?: number } = {},
+  ): Card => ({
     ...buildCard({ ...base, login }),
     stats,
-    rtg,
+    formStats: opts.formStats ?? stats,
+    formRTG: opts.formRTG ?? rating,
+    legacyPoints: opts.legacyPoints ?? 0,
+    rtg: rating,
   });
+
+  // A wins the heavy pace/endurance side; B wins the heavy racecraft side.
+  const light = { pac: 90, rac: 10, awa: 10, exp: 10, tyr: 90, wet: 90 };
+  const heavy = { pac: 10, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 10 };
 
   it("counts sectors and awards the heavier weighted score", () => {
     const a = cardWith("drivera", { pac: 90, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 50 }, 80);
@@ -145,38 +157,54 @@ describe("computeDuel", () => {
     // PAC .30 + RAC .20 + AWA .15 + EXP .15 = .80; TYR .10; PHY .10 split.
     expect(duel.weightedScore).toEqual({ challenger: 85, opponent: 15 });
     expect(duel.winner).toBe("challenger");
-    expect(duel.onCountback).toBe(false);
+    expect(duel.countbackKind).toBeNull();
   });
 
-  it("turns a 3–3 of heavy sectors into a weighted win, not a countback", () => {
-    // The live dakshshrivastav vs langersword shape: three light sectors each.
-    const a = cardWith("dakshshrivastav", { pac: 87, rac: 51, awa: 61, exp: 74, tyr: 56, wet: 67 }, 72);
-    const b = cardWith("langersword", { pac: 96, rac: 83, awa: 65, exp: 71, tyr: 52, wet: 65 }, 95);
+  it("uses current form, so the live fixture is a 6–0 form win", () => {
+    // The live cards' shaped stats are 3–3; their current-form stats are not.
+    const shapedD = { pac: 87, rac: 51, awa: 61, exp: 74, tyr: 56, wet: 67 };
+    const shapedL = { pac: 96, rac: 83, awa: 65, exp: 71, tyr: 52, wet: 65 };
+    const formD = { pac: 64, rac: 42, awa: 48, exp: 58, tyr: 38, wet: 52 };
+    const formL = { pac: 88, rac: 76, awa: 58, exp: 71, tyr: 43, wet: 58 };
+    const a = cardWith("dakshshrivastav", shapedD, 72, { formStats: formD, formRTG: 53, legacyPoints: 3 });
+    const b = cardWith("langersword", shapedL, 95, { formStats: formL, formRTG: 71, legacyPoints: 2 });
     const duel = computeDuel(a, b);
-    expect(duel.score).toEqual({ challenger: 3, opponent: 3 });
-    // PAC .30 + RAC .20 + AWA .15 = .65; EXP .15 + TYR .10 + WET .10 = .35.
-    expect(duel.weightedScore).toEqual({ challenger: 35, opponent: 65 });
+    expect(duel.score).toEqual({ challenger: 0, opponent: 6 });
+    expect(duel.weightedScore).toEqual({ challenger: 0, opponent: 100 });
     expect(duel.winner).toBe("opponent");
-    expect(duel.onCountback).toBe(false);
+    expect(duel.countbackKind).toBeNull();
   });
 
-  it("a level weighted scoreline goes to RTG countback", () => {
+  it("a level weighted scoreline goes to legacy points first", () => {
     // Each side wins half the weight: PAC+TYR+WET vs RAC+AWA+EXP.
-    const a = cardWith("a", { pac: 90, rac: 10, awa: 10, exp: 10, tyr: 90, wet: 90 }, 70);
-    const b = cardWith("b", { pac: 10, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 10 }, 80);
+    const a = cardWith("a", light, 70, { legacyPoints: 1, formRTG: 70 });
+    const b = cardWith("b", heavy, 80, { legacyPoints: 4, formRTG: 70 });
     const duel = computeDuel(a, b);
     expect(duel.score).toEqual({ challenger: 3, opponent: 3 });
     expect(duel.weightedScore).toEqual({ challenger: 50, opponent: 50 });
     expect(duel.winner).toBe("opponent");
     expect(duel.onCountback).toBe(true);
+    expect(duel.countbackKind).toBe("legacy");
   });
 
-  it("level weighted score and level RTG is a draw", () => {
-    const a = cardWith("a", { pac: 90, rac: 10, awa: 10, exp: 10, tyr: 90, wet: 90 }, 75);
-    const b = cardWith("b", { pac: 10, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 10 }, 75);
+  it("a level legacy pool goes to the form rating, never the headline RTG", () => {
+    // A is the founder-rated 95; B has the better form rating. B must win.
+    const a = cardWith("a", light, 95, { legacyPoints: 2, formRTG: 70 });
+    const b = cardWith("b", heavy, 70, { legacyPoints: 2, formRTG: 80 });
+    const duel = computeDuel(a, b);
+    expect(duel.weightedScore).toEqual({ challenger: 50, opponent: 50 });
+    expect(duel.score).toEqual({ challenger: 3, opponent: 3 });
+    expect(duel.winner).toBe("opponent");
+    expect(duel.countbackKind).toBe("form");
+  });
+
+  it("level weighted, legacy and form is a draw", () => {
+    const a = cardWith("a", light, 95, { legacyPoints: 2, formRTG: 70 });
+    const b = cardWith("b", heavy, 70, { legacyPoints: 2, formRTG: 70 });
     const duel = computeDuel(a, b);
     expect(duel.winner).toBeNull();
     expect(duel.onCountback).toBe(false);
+    expect(duel.countbackKind).toBeNull();
   });
 
   it("uses the sector count to break a level weighted score", () => {
@@ -188,17 +216,15 @@ describe("computeDuel", () => {
     expect(duel.score).toEqual({ challenger: 1, opponent: 2 });
     expect(duel.weightedScore).toEqual({ challenger: 50, opponent: 50 });
     expect(duel.winner).toBe("opponent");
-    expect(duel.onCountback).toBe(false);
+    expect(duel.countbackKind).toBeNull();
   });
 
   it("accumulates weighted points only for resolved rows", () => {
-    const a = cardWith("dakshshrivastav", { pac: 87, rac: 51, awa: 61, exp: 74, tyr: 56, wet: 67 }, 72);
-    const b = cardWith("langersword", { pac: 96, rac: 83, awa: 65, exp: 71, tyr: 52, wet: 65 }, 95);
-    const { rows } = computeDuel(a, b);
-    expect(weightedTally(rows.slice(0, 1))).toEqual({ challenger: 0, opponent: 30 });
-    expect(weightedTally(rows.slice(0, 3))).toEqual({ challenger: 0, opponent: 65 });
-    expect(weightedTally(rows.slice(0, 4))).toEqual({ challenger: 15, opponent: 65 });
-    expect(weightedTally(rows)).toEqual({ challenger: 35, opponent: 65 });
+    const { rows } = computeDuel(cardWith("a", light, 80), cardWith("b", heavy, 70));
+    expect(weightedTally(rows.slice(0, 1))).toEqual({ challenger: 30, opponent: 0 });
+    expect(weightedTally(rows.slice(0, 3))).toEqual({ challenger: 30, opponent: 35 });
+    expect(weightedTally(rows.slice(0, 4))).toEqual({ challenger: 30, opponent: 50 });
+    expect(weightedTally(rows)).toEqual({ challenger: 50, opponent: 50 });
   });
 
   it("calls a same-login race a test session", () => {
@@ -206,6 +232,48 @@ describe("computeDuel", () => {
     const duel = computeDuel(a, buildCard({ ...base, recent_commits: 9999 }));
     expect(duel.testSession).toBe(true);
     expect(duel.winner).toBeNull();
+  });
+});
+
+describe("form vs legacy", () => {
+  it("scores current form separately from career legacy", () => {
+    const vet = buildCard({
+      ...base,
+      login: "vet",
+      account_age_years: 12,
+      active_years: 10,
+      total_contributions_lifetime: 50000,
+      total_stars_owned: 5000,
+      followers: 4000,
+      max_repo_stars: 3000,
+      recent_commits: 20,
+      recent_contributions: 30,
+      active_days_recent: 5,
+      prs_to_others: 0,
+      reviews: 0,
+      issues_closed: 0,
+    });
+    const dev = buildCard({
+      ...base,
+      login: "dev",
+      account_age_years: 2,
+      active_years: 2,
+      total_contributions_lifetime: 800,
+      total_stars_owned: 50,
+      followers: 20,
+      max_repo_stars: 10,
+      recent_commits: 900,
+      recent_contributions: 1000,
+      active_days_recent: 120,
+      prs_to_others: 30,
+      reviews: 20,
+      issues_closed: 15,
+    });
+    expect(dev.formRTG).toBeGreaterThan(vet.formRTG);
+    expect(vet.legacyPoints).toBeGreaterThanOrEqual(dev.legacyPoints);
+    const duel = computeDuel(dev, vet);
+    expect(duel.winner).toBe("challenger");
+    expect(duel.score.challenger).toBeGreaterThan(duel.score.opponent);
   });
 });
 

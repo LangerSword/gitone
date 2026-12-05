@@ -61,6 +61,12 @@ your headline language with its own livery and a car spec
 (COR / TOP / AERO / REL) built from your repos, and your **driver number** is
 permanent — #1 is earned at 97+, and #17 is retired, as in the real sport.
 
+Duels use a separate **current-form** scale: this season's commits, PRs,
+reviews, issues, active weeks/days and languages. Career totals, stars and
+followers stay out of the six rows; they feed **LEGACY** points (0–11), which
+break a level duel. The card's RTG remains the career-shaped collectible
+rating; the duel shows FORM and LEGACY beside it.
+
 Every card walks out in a finish: **ROOKIE** → **POINTS** → **PODIUM** →
 **WINNER** → **CHAMPION** (legacy-gated), with **IN FORM** on a hot streak
 and the founder in their own accent.

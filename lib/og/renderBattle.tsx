@@ -115,6 +115,9 @@ function DriverSide({ card, plateSrc, avatar, left, winner, angle = 0 }: { card:
       <div style={{ position: "absolute", left: "13%", top: "8%", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontFamily: "JBMono", fontSize: 8, fontWeight: 700, letterSpacing: 2, color: withAlpha(ink, 0.7) }}>RTG</div>
         <div style={{ display: "flex", fontFamily: "Titillium", fontWeight: 800, fontSize: 46, lineHeight: 1, color: ink }}>{card.rtg}</div>
+        <div style={{ display: "flex", marginTop: 2, fontFamily: "JBMono", fontSize: 7, fontWeight: 700, letterSpacing: 1, color: withAlpha(ink, 0.7) }}>
+          FORM {card.formRTG} · LEGACY +{card.legacyPoints}
+        </div>
       </div>
       <div style={{ position: "absolute", left: "13%", top: "27%", display: "flex", flexDirection: "column" }}>
         <div style={{ display: "flex", fontFamily: "JBMono", fontSize: 8, fontWeight: 700, letterSpacing: 2, color: withAlpha(ink, 0.7) }}>NO.</div>
@@ -199,13 +202,15 @@ function SectorBoard({ duel, aColor, bColor, teaser }: { duel: Duel; aColor: str
 
 export async function renderBattleImage(a: Card, b: Card, teaser = false): Promise<Response> {
   const duel = computeDuel(a, b);
-  const { score, weightedScore, winner, onCountback, testSession } = duel;
+  const { score, weightedScore, winner, countbackKind, testSession } = duel;
   const winnerCard = winner === "challenger" ? a : winner === "opponent" ? b : null;
+  const countbackLabel =
+    countbackKind === "legacy" ? "LEGACY COUNTBACK" : countbackKind === "form" ? "FORM COUNTBACK" : null;
   const sub = testSession
     ? "SAME DRIVER, BOTH CARS"
     : winner
-      ? `${weightedScore.challenger}-${weightedScore.opponent} ON RATING WEIGHT · ${score.challenger}-${score.opponent} ON SECTORS${onCountback ? " · RTG COUNTBACK" : ""}`
-      : `${weightedScore.challenger}-${weightedScore.opponent} ON RATING WEIGHT · LEVEL ON RTG`;
+      ? `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · ${score.challenger}-${score.opponent} ON SECTORS${countbackLabel ? ` · ${countbackLabel}` : ""}`
+      : `${weightedScore.challenger}-${weightedScore.opponent} ON FORM WEIGHT · LEVEL ON FORM`;
 
   const pa = pickPlate(a);
   const pb = pickPlate(b);
@@ -268,6 +273,11 @@ export async function renderBattleImage(a: Card, b: Card, teaser = false): Promi
         <DriverSide card={a} plateSrc={aPlate} avatar={aAvatar} left={teaser ? 290 : leftX} winner={winnerCard === a} angle={teaser ? 5 : 0} />
         <DriverSide card={b} plateSrc={bPlate} avatar={bAvatar} left={teaser ? W - 290 - sideW : rightX} winner={winnerCard === b} angle={teaser ? -5 : 0} />
         {!teaser && <SectorBoard duel={duel} aColor={a.constructor.color} bColor={b.constructor.color} teaser={false} />}
+        {!teaser && (
+          <div style={{ position: "absolute", left: 330, top: 268, display: "flex", fontFamily: "JBMono", fontSize: 9, fontWeight: 700, letterSpacing: 2, color: "#9aa39c" }}>
+            SECTOR FORM
+          </div>
+        )}
 
         {/* the VS is the single focal object, like the reference broadcast graphic */}
         <div style={{ position: "absolute", left: W / 2 - 180, top: teaser ? 280 : 132, width: 360, display: "flex", flexDirection: "column", alignItems: "center" }}>
@@ -278,7 +288,7 @@ export async function renderBattleImage(a: Card, b: Card, teaser = false): Promi
           </div>
           {!teaser && (
             <div style={{ display: "flex", marginTop: 4, padding: "5px 18px", borderRadius: 999, border: "1px solid rgba(240,232,216,0.16)", background: "rgba(240,232,216,0.05)", alignItems: "center" }}>
-              <span style={{ display: "flex", fontFamily: "JBMono", fontSize: 11, fontWeight: 700, letterSpacing: 3, color: "#9aa39c" }}>WEIGHT</span>
+              <span style={{ display: "flex", fontFamily: "JBMono", fontSize: 11, fontWeight: 700, letterSpacing: 3, color: "#9aa39c" }}>FORM</span>
               <span style={{ display: "flex", marginLeft: 12, fontFamily: "JBMono", fontSize: 18, fontWeight: 800, color: "#d6854a" }}>{weightedScore.challenger} - {weightedScore.opponent}</span>
             </div>
           )}

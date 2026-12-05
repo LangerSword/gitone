@@ -20,7 +20,7 @@ import type { Card } from "./racing/types";
 // speed, never behaviour. Only successful builds are stored; scout errors
 // (notfound / ratelimit / …) propagate unchanged and are never cached.
 
-const CACHE_VERSION = "v5"; // v5: stale-while-revalidate entries
+const CACHE_VERSION = "v6"; // v6: formStats + formRTG + legacyPoints
 const CARD_TTL_SECONDS = 120 * 60; // "fresh" window; older entries are served stale
 const CACHE_HARD_TTL = 7 * 24 * 60 * 60; // keep stale entries 7d so every view is instant
 

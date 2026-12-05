@@ -59,6 +59,29 @@ function rawStats(s: Signals): Stats {
   return o;
 }
 
+// §2.1 — the duel's current-form scale. Same six attributes, but only signals
+// from this season: no lifetime contributions, no total stars/followers, no
+// account age. This is deliberately not the shaped card portrait — it is the
+// common-scale form a head-to-head can compare between two drivers.
+function currentFormStats(s: Signals): Stats {
+  const velocity = s.recent_commits / Math.max(s.active_days_recent, 1);
+  const weeks = s.recent_calendar?.length
+    ? s.recent_calendar.filter((w) => w > 0).length
+    : Math.round(s.active_days_recent / 7);
+  const o: Stats = {
+    pac: 34 + 12 * Lg(s.recent_commits + 0.5 * s.recent_contributions) + Math.min(velocity, 16) * 0.85,
+    rac: 38 + 13 * Lg(s.prs_to_others) + 9 * Lg(s.reviews),
+    awa: 34 + 12 * Lg(s.issues_closed) + 18 * Math.min(s.active_days_recent / 240, 1),
+    // Season experience: weeks on the grid this year, backed by recent volume.
+    exp: 30 + 18 * Math.min(weeks / 52, 1) + 10 * Lg(s.recent_contributions),
+    // Tyre management: race-by-race presence this season, not career tenure.
+    tyr: 34 + 16 * Math.min(s.active_days_recent / 240, 1) + 6 * Math.min(weeks / 52, 1),
+    wet: 36 + 13 * Lg(s.languages + 1) + 6 * Math.min(s.languages / 12, 1),
+  };
+  for (const k of STATS) o[k] = clamp(Math.round(o[k]), 1, 99);
+  return o;
+}
+
 // §3.1 — magnitude → gravity-well center the six sit around.
 function center(s: Signals): number {
   const { w1, w2, w3, w4, b, lo, hi } = K.magnitude;
@@ -210,14 +233,17 @@ function buildReport(s: Signals): Report {
 
 export function buildCard(s: Signals): Card {
   const stats = spike(applyTension(zscore(rawStats(s))), center(s));
+  const form = currentFormStats(s);
   const baseRTG = weightedRTG(stats);
+  const formRTG = weightedRTG(form);
   const L = legacyScore(s);
+  const legacyPoints = Math.round(K.legacy.bonusMax * L);
 
   // Founders get a forced rating (>89) and the bespoke founder tier, driven
   // straight through so the champion gate can't hijack the look.
   const login = s.login.toLowerCase();
   const founder = FOUNDERS[login];
-  let rtg = founder ? FOUNDER_RTG[login] : clamp(baseRTG + Math.round(K.legacy.bonusMax * L), 1, 99);
+  let rtg = founder ? FOUNDER_RTG[login] : clamp(baseRTG + legacyPoints, 1, 99);
   // Torvalds is the measuring stick: force his headline number and keep every
   // other card at least one point below it.
   rtg = login === GOAT_LOGIN ? GOAT_RTG : Math.min(rtg, RIVAL_RTG_CAP);
@@ -232,7 +258,10 @@ export function buildCard(s: Signals): Card {
     avatarUrl: s.avatarUrl,
     country: countryForLogin(s.login, s.location),
     stats,
+    formStats: form,
     baseRTG,
+    formRTG,
+    legacyPoints,
     rtg,
     number: driverNumber(s.login, rtg),
     finish,
