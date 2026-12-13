@@ -28,7 +28,12 @@ export function BattleActions({
       <SplitDownload
         label="Download result" posterUrl={`/${username}/vs/${opponent}.png?v=39`}
         getCaptureBlob={() => captureVersusPoster(username, opponent, duel)}
-        capturePixelRatio={1}
+        getCaptureNode={() =>
+          document.querySelector<HTMLElement>('[data-capture="duel-stage"]')
+        }
+        captureBackgroundColor="#101014"
+        captureExclude="[data-export-exclude]"
+        capturePixelRatio={2}
         filename={`${username}-vs-${opponent}-gitone.png`}
         linkUrl={url}
         shareText={text}
