@@ -1,3 +1,4 @@
+import { ImageResponse } from "next/og";
 import { loadCard } from "@/lib/scout";
 import { renderCardPng } from "@/lib/og/renderCard26";
 import { cachedPng } from "@/lib/og/pngCache";
@@ -20,7 +21,6 @@ export async function buildOg(username: string): Promise<Response> {
   const res = await loadCard(username);
   if ("error" in res) return new Response(null, { status: 404 });
   const c = res.card;
-  const sharp = (await import("sharp")).default;
   const keys = [...new Set(c.awards?.map((a) => a.key))].slice(0, 6);
   const [card, ...awards] = await Promise.all([
     renderCardPng(c, 400).then(
@@ -50,10 +50,30 @@ export async function buildOg(username: string): Promise<Response> {
           .join("")
       : line("RACE THIS DRIVER", 488, 484, 32, "#e8c58f"),
   ].join("");
-  const png = await sharp(Buffer.from(frame("DRIVER REPORT", body)))
-    .png()
-    .toBuffer();
+  const svg = frame("DRIVER REPORT", body);
+  // Node (next dev/start, VPS) rasterises the poster with sharp. Workers has no
+  // sharp, so the same SVG goes through satori/resvg instead; a card-only PNG
+  // is the last resort — a thin OG beats a 404 on every share.
+  const png = await rasterise(svg).catch(() => renderCardPng(c, 630));
   return new Response(new Uint8Array(png), {
     headers: { "Content-Type": contentType },
   });
+}
+
+async function rasterise(svg: string): Promise<Buffer> {
+  try {
+    const sharp = (await import("sharp")).default;
+    return await sharp(Buffer.from(svg)).png().toBuffer();
+  } catch {
+    const src = "data:image/svg+xml;base64," + Buffer.from(svg).toString("base64");
+    const res = new ImageResponse(
+      (
+        <div style={{ display: "flex", width: "100%", height: "100%" }}>
+          <img src={src} width={1200} height={630} alt="" />
+        </div>
+      ),
+      { width: 1200, height: 630 },
+    );
+    return Buffer.from(await res.arrayBuffer());
+  }
 }
