@@ -79,12 +79,14 @@ export function battleSvg(
       : "DEAD HEAT";
   const table = rows
     .map((r, i) => {
-      const y = 312 + i * 35;
+      const y = 330 + i * 33;
       return `${line(String(r.challenger), 386, y, 20, heat, "end")}${line(r.label, 600, y, 16, ivory, "middle", 95)}${line(String(r.opponent), 814, y, 20, ice)}<path d="M400 ${y - 7}h145M655 ${y - 7}h145" stroke="#515359" stroke-width="6"/><path d="M545 ${y - 7}h-${r.challenger * 1.46}" stroke="${heat}" stroke-width="6"/><path d="M655 ${y - 7}h${r.opponent * 1.46}" stroke="${ice}" stroke-width="6"/>`;
     })
     .join("");
+  // Two stat sets share this frame: the cards carry the career card, the table
+  // carries current form. Both are labelled, or the pair reads as a bug.
   return frame(
     "RACE RESULT",
-    `${photo(first, 32, 90, 310, 428)}${photo(second, 858, 90, 310, 428)}${handle(a, 187, heat)}${handle(b, 1013, ice)}${line(sub, 600, 146, 31, brass, "middle", 488, true)}${line(`${score.challenger} – ${score.opponent}`, 600, 244, 98, ivory, "middle", 395, true)}${table}${line(countbackKind ? `${countbackKind.toUpperCase()} COUNTBACK` : "SECTORS WON", 600, 535, 17, brass, "middle")}`,
+    `${photo(first, 32, 90, 310, 428)}${photo(second, 858, 90, 310, 428)}${handle(a, 187, heat)}${handle(b, 1013, ice)}${line("CAREER CARD", 187, 556, 12, "#8d918e", "middle")}${line("CAREER CARD", 1013, 556, 12, "#8d918e", "middle")}${line(sub, 600, 140, 31, brass, "middle", 488, true)}${line(`${score.challenger} – ${score.opponent}`, 600, 240, 92, ivory, "middle", 395, true)}${line(countbackKind ? `${countbackKind.toUpperCase()} COUNTBACK` : "SECTORS WON", 600, 272, 15, brass, "middle")}${line("CURRENT FORM · SIX SECTORS", 600, 304, 13, "#b9bcb9", "middle")}${table}`,
   );
 }
