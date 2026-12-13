@@ -77,6 +77,9 @@ export async function cachedPng(
     }
   }
 
+  // Next's local production server can load a Miniflare R2 stub. Only a
+  // real Worker has the cold-render CPU constraint.
+  if (!("WebSocketPair" in globalThis)) return render();
   const store = await pngStore();
   // Local dev binds a stub R2 bucket; render straight through there. Unbound
   // production previews have no store at all and take the same path.

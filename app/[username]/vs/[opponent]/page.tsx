@@ -83,7 +83,7 @@ export default async function VsPage({
       <WarmOnView kind="teaser" a={duel.challenger.login} b={duel.opponent.login} selector="[data-duel-container]" delay={800} />
       <GitStrip />
       <SiteFooter />
-      <SupportPills />
+      <aside className="partners"><SupportPills /></aside>
     </main>
   );
 }

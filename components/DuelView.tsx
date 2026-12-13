@@ -1,5 +1,8 @@
 "use client";
 
+import { RaceTrace } from "./RaceTrace";
+import { Seasons } from "./Seasons";
+import { useState } from "react";
 import Link from "next/link";
 import { tallyRows, type Duel, type DuelRow, type DuelSide } from "@/lib/duel";
 import type { Card } from "@/lib/racing/types";
@@ -10,8 +13,8 @@ import { useDuelReveal } from "@/hooks/useDuelReveal";
 import { DriverCard26 } from "@/components/DriverCard26";
 import { LapTelemetry } from "@/components/LapTelemetry";
 import { BattleActions } from "@/components/BattleActions";
-import { resolveCardTheme, rgba } from "@/components/finishTheme";
-import { GOAT_LOGIN, GOAT_LOGINS, RTG_WEIGHTS } from "@/lib/racing/constants";
+import { rgba } from "@/components/finishTheme";
+import { RTG_WEIGHTS } from "@/lib/racing/constants";
 
 /* The versus broadcast, gitfut-style: a phased reveal driven by the pure
    sequencer in lib/reveal. Walkout (both cars enter from their sides) →
@@ -25,19 +28,6 @@ import { GOAT_LOGIN, GOAT_LOGINS, RTG_WEIGHTS } from "@/lib/racing/constants";
    left/right edges. The two cars hug a real centre column that carries the
    live scoreline (no dead gutter), and every butterfly sector row grows from
    a FIXED centre label on a shared 0–99 scale with identical tracks. */
-
-// Each side's colour comes from the CARD TYPE (tier material), not a flat
-// livery — a GOAT reads platinum, a champion gold, an in-form purple, a rookie
-// gunmetal — so the whole page is themed to who is actually fighting.
-function tierColor(card: Card): string {
-  if (card.founder?.accent) return card.founder.accent;
-  const goat =
-    GOAT_LOGINS.includes(card.login.toLowerCase()) ||
-    card.login.toLowerCase() === GOAT_LOGIN ||
-    (card.number === 1 && card.rtg >= 97);
-  if (goat) return "#e6dcc4"; // warm platinum GOAT crest (not cool blue)
-  return resolveCardTheme(card).accent;
-}
 
 // A scoreboard digit that pops as a sector goes to one side. Big enough to
 // carry the settled page: this is the result's headline number pair.
@@ -62,13 +52,11 @@ function ScoreDigit({ value, accent }: { value: number; accent: string }) {
 function Scoreline({
   scoreA,
   scoreB,
-  pctA,
   aColor,
   bColor,
 }: {
   scoreA: number;
   scoreB: number;
-  pctA: number;
   aColor: string;
   bColor: string;
 }) {
@@ -80,16 +68,6 @@ function Scoreline({
           SECTORS
         </span>
         <ScoreDigit value={scoreB} accent={bColor} />
-      </div>
-      <div className="mt-2 flex h-2.5 overflow-hidden rounded-full" style={{ background: "rgba(255,255,255,0.09)" }}>
-        <div
-          className="h-full"
-          style={{ width: `${pctA}%`, background: aColor, transition: "width .7s cubic-bezier(.16,1,.3,1)" }}
-        />
-        <div
-          className="h-full"
-          style={{ width: `${100 - pctA}%`, background: rgba(bColor, 0.9), transition: "width .7s cubic-bezier(.16,1,.3,1)" }}
-        />
       </div>
     </div>
   );
@@ -336,8 +314,8 @@ function Corner({
 
 export function DuelView({ duel }: { duel: Duel }) {
   const { challenger, opponent, rows, score, winner, countbackKind, testSession } = duel;
-  const aColor = tierColor(challenger);
-  const bColor = tierColor(opponent);
+  const aColor = "#ff816d";
+  const bColor = "#78d8ff";
 
   const { phase, skip } = useDuelReveal(rows.length);
   const settled = phase.kind === "settled";
@@ -346,10 +324,10 @@ export function DuelView({ duel }: { duel: Duel }) {
 
   // Scoreline as currently visible: only rows the shootout has resolved count,
   // so the scoreboard and the stadium lights always agree with what's on screen.
-  const visible = rows.slice(0, shown);
+  const [replay, seek] = useState<number>();
+  const frame = settled ? replay ?? shown : shown;
+  const visible = rows.slice(0, frame);
   const sectorWins = tallyRows(visible);
-  const totalSectors = sectorWins.a + sectorWins.b;
-  const pctA = totalSectors > 0 ? (sectorWins.a / totalSectors) * 100 : 50;
 
   const focus: DuelSide | null = stamped ? winner : null;
   const winnerCard: Card | null =
@@ -381,7 +359,7 @@ export function DuelView({ duel }: { duel: Duel }) {
 
   return (
     <div
-      className="stage relative flex-1"
+      className="stage broadcast relative flex-1"
       // Tap-anywhere-to-skip, but never hijack a real control — links and
       // buttons keep their own click.
       onClick={
@@ -508,7 +486,7 @@ export function DuelView({ duel }: { duel: Duel }) {
                         animation: "name-shimmer 3s ease-in-out .25s both",
                       }}
                     >
-                      {cardDisplayName(winnerCard.name).toUpperCase()} TAKES IT
+                      {cardDisplayName(winnerCard.name).toUpperCase()} WINS
                     </div>
                   ) : (
                     <div className="display text-[clamp(28px,4.6vw,52px)] leading-[0.95]" style={{ color: "var(--ink)" }}>
@@ -556,15 +534,15 @@ export function DuelView({ duel }: { duel: Duel }) {
             className="order-first col-span-2 flex flex-col items-center gap-3 md:order-none md:col-span-1 md:gap-4"
           >
             <span className="mono text-[11px] font-bold tracking-[0.2em]" style={{ color: "var(--faint)" }}>
-              HEAD TO HEAD
+              SECTOR REPLAY
             </span>
             <Scoreline
               scoreA={sectorWins.a}
               scoreB={sectorWins.b}
-              pctA={pctA}
               aColor={aColor}
               bColor={bColor}
             />
+            <RaceTrace duel={duel} shown={frame} settled={settled} seek={seek} />
           </div>
           <Corner card={opponent} role="RIVAL" side="opponent" focus={focus} stamped={stamped} />
         </div>
@@ -580,6 +558,7 @@ export function DuelView({ duel }: { duel: Duel }) {
           ))}
         </div>
 
+        {settled && <div className="mt-6"><Seasons a={challenger} b={opponent} /></div>}
         <div data-duel-telemetry className="mt-6 w-full">
           <LapTelemetry a={challenger} b={opponent} accentA={aColor} accentB={bColor} />
         </div>

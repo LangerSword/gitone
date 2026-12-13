@@ -128,7 +128,7 @@ export function TrophyCabinet({ awards }: { awards: AwardInstance[] }) {
           slam across all six ratings, purple-sector pace, or an ironman career.
         </p>
       ) : (
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="award-grid">
           {groups.map((g, i) => {
             const tint = TINT[g.key];
             const n = g.instances.length;
@@ -142,7 +142,7 @@ export function TrophyCabinet({ awards }: { awards: AwardInstance[] }) {
                 >
                   <span className="relative flex h-[62px] w-[62px] items-center justify-center">
                     <span aria-hidden className="absolute bottom-0 h-3 w-12 rounded-full" style={{ background: `radial-gradient(ellipse, ${tint}55, transparent 70%)`, filter: "blur(2px)" }} />
-                    <span className="trophy-float relative" style={{ animation: `trophy-float 5s ease-in-out ${i * 0.4}s infinite` }}>
+                    <span className="trophy-float relative" style={{ animation: "none" }}>
                       <TrophyArt award={g.key} size={56} />
                     </span>
                     <Shine delay={i * 0.5} />

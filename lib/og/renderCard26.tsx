@@ -77,8 +77,8 @@ function textTree(card: Card, assets: Awaited<ReturnType<typeof loadCardAssets>>
   const H = cardH(w);
   const cqw = (n: number) => Math.round((n / 100) * w);
   const { first, last } = nameParts(card.name);
-  const nameSize = last.length > 11 ? 8.0 : last.length > 8 ? 9.8 : 11.0;
-  const label = hexAlpha(ink, 0.68);
+  const nameSize = Math.min(11, 147 / Math.max(1,last.length));
+  const label = hexAlpha(ink, 0.82);
   const flag = assets.flag ?? (card.country ? absoluteAssetUrl(flagUrl(card.country, 80)!) : null);
   const founder = card.finish === "founder" || !!card.founder;
   const login = card.login.toLowerCase();
@@ -106,6 +106,7 @@ function textTree(card: Card, assets: Awaited<ReturnType<typeof loadCardAssets>>
       <div style={{ position: "absolute", left: "14%", top: "44.5%", display: "flex", padding: `${cqw(0.5)}px ${cqw(1.1)}px`, border: `1px solid ${hexAlpha(ink, 0.4)}` }}>
         <div style={{ display: "flex", fontFamily: "JBMono", fontSize: cqw(2.7), fontWeight: 800, letterSpacing: cqw(0.32), color: ink }}>{chip}</div>
       </div>
+      <div style={{display:'flex',position:'absolute',top:'52%',left:'14%',width:'24%',height:'1.4%',opacity:.6}}>{Array.from({length:19},(_,i)=><div key={i} style={{width:cqw(.55),height:cqw(2.1),marginRight:cqw(.7),transform:'skewX(-22deg)',backgroundColor:ink}}/>)}</div>
       {/* name */}
       <div style={{ position: "absolute", left: "10%", width: "80%", top: "58%", display: "flex", flexDirection: "column", alignItems: "center" }}>
         {first && (

@@ -1,6 +1,11 @@
+import "./season.css";
+import {Tour} from "@/components/Tour";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./garage.css";
+import "./pit.css";
+import "./atelier.css";
 
 // Barlow Condensed — the broadcast grotesque: display, buttons, card names.
 const barlowc = localFont({
@@ -101,7 +106,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="dns-prefetch" href="https://api.github.com" />
         <link rel="preload" as="image" href="/drivers/torvalds.webp" fetchPriority="high" />
       </head>
-      <body>{children}</body>
+      <body><Tour />{children}</body>
     </html>
   );
 }

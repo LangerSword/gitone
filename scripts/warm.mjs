@@ -129,7 +129,7 @@ async function warm(login) {
       if (!res.ok) return { login, ok: false, status: res.status };
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.length < 200_000) return { login, ok: false, status: `suspicious-${buf.length}B` };
-      pushPng(`cardpng:v10:${login.toLowerCase()}::`, buf);
+      pushPng(`cardpng:v11:${login.toLowerCase()}::`, buf);
 
       // Tiny card thumb for the low-cost versus fallback: two of these can be
       // composited on the request path without a Satori render.
