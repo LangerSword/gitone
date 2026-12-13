@@ -53,12 +53,22 @@ export function WarmOnView({
           if (hit) blob = await hit.blob();
         }
         if (!blob) {
-          blob = kind === "teaser"
-            ? await captureVersusPoster(a ?? "", b ?? "")
-            : await captureNode(node, (clone) =>
-                toBlob(clone, { pixelRatio: 2, cacheBust: true, backgroundColor: undefined }),
-                { exclude },
-              );
+          // The teaser composes from warmed card PNGs, which are cold on a
+          // cache miss. Fall back to the live DOM so the warm still lands a
+          // real image in R2 instead of erroring out.
+          if (kind === "teaser") {
+            try {
+              blob = await captureVersusPoster(a ?? "", b ?? "");
+            } catch {
+              blob = null;
+            }
+          }
+          if (!blob) {
+            blob = await captureNode(node, (clone) =>
+              toBlob(clone, { pixelRatio: 2, cacheBust: true, backgroundColor: undefined }),
+              { exclude },
+            );
+          }
           if (blob && store && cacheKey) {
             await store.put(cacheKey, new Response(blob, { headers: { "Content-Type": "image/png" } })).catch(() => {});
           }

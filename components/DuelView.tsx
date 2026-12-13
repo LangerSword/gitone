@@ -424,6 +424,7 @@ export function DuelView({ duel }: { duel: Duel }) {
     <div
       className="stage broadcast relative flex-1"
       data-panel={panel}
+      data-capture="duel-stage"
       // Tap-anywhere-to-skip, but never hijack a real control — links and
       // buttons keep their own click.
       onClick={

@@ -101,9 +101,15 @@ export function useImageActions({
       try { return await attempt(0); } catch (err) { if(!getCaptureBlob && !getCaptureNode) throw err; }
     }
     if (getCaptureBlob) {
-      const blob = await getCaptureBlob();
-      if (!blob) throw new Error("compose returned no image");
-      return blob;
+      // A composed blob is the nicest export, but it depends on warmed card
+      // PNGs — when those are cold it must not kill the download. Fall through
+      // to the live DOM capture instead.
+      try {
+        const blob = await getCaptureBlob();
+        if (blob) return blob;
+      } catch (e) {
+        if (!getCaptureNode) throw e;
+      }
     }
     const node = getCaptureNode?.();
     if (!node) return Promise.reject(new Error("no card found on the page"));
