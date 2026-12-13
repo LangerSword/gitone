@@ -1,0 +1,157 @@
+.garage .deck:before {
+  display: none;
+}
+.night-course {
+  position: absolute;
+  inset: -5% -15% 19%;
+  pointer-events: none;
+  z-index: -1;
+  color: #d3b98a;
+  opacity: 0.84;
+}
+.night-course svg {
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+}
+.night-course[data-wet="true"] {
+  color: #9bc8ee;
+  background: radial-gradient(ellipse, #42698166, transparent 72%);
+}
+.spray {
+  position: absolute;
+  inset: -10%;
+  mask-image: radial-gradient(ellipse, #000 35%, transparent 70%);
+  overflow: hidden;
+}
+.spray:before,
+.spray:after {
+  content: "";
+  position: absolute;
+  inset: -90px;
+  transform: skewX(-18deg);
+  background: linear-gradient(#aacdf700, #c7e6ff66 30%, transparent 30%) 0 0/1px
+    64px repeat-y;
+  box-shadow: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='80'%3E%3Cpath d='M2 1v12M24 48v20M55 14v9' stroke='%23accdea' stroke-opacity='.46'/%3E%3C/svg%3E");
+  background-size: 72px 80px;
+  background-repeat: repeat;
+}
+.spray:after {
+  left: -50px;
+  opacity: 0.6;
+  background-size: 53px 80px;
+}
+.entry button.show-car {
+  display: block;
+  pointer-events: auto;
+  cursor: pointer;
+  min-height: 44px;
+}
+.entry .tag button {
+  min-height: 44px;
+  padding: 0 6px;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.entry .tag button[aria-pressed="true"] {
+  color: #b4dcff;
+}
+.entry .tag {
+  margin-block: -10px;
+}
+.start-test {
+  margin: auto;
+  width: min(92vw, 460px);
+  padding: 48px 20px 28px;
+  text-align: center;
+  color: #f9eed9;
+  background: linear-gradient(145deg, #27282b, #101214);
+  border: 1px solid #cfb68766;
+  border-radius: 4px 32px 4px 4px;
+}
+.start-test::backdrop {
+  background: #090b0ee6;
+  backdrop-filter: blur(8px);
+}
+.start-test h2 {
+  font-size: clamp(24px, 6vw, 38px);
+  font-style: italic;
+}
+.start-test strong,
+.start-test small {
+  display: block;
+  font: 600 24px var(--font-mono);
+}
+.start-test small {
+  font-size: 12px;
+  color: #d6bf9c;
+}
+.exit-test {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  font-size: 25px;
+  cursor: pointer;
+}
+.launch-test {
+  min-height: 54px;
+  width: 80%;
+  background: #f4dfbd;
+  color: #121316;
+  font-weight: 800;
+  margin: 20px 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.test-lights {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 30px auto;
+}
+.test-lights i {
+  width: min(11vw, 50px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #08090b;
+  box-shadow: 0 1px 0 #ffffff30;
+}
+.test-lights [data-lit="true"] {
+  background: #ff492f;
+  box-shadow: 0 0 25px #dc372b66;
+}
+@media (max-width: 850px) {
+  .night-course {
+    inset: -5% -6% 29%;
+  }
+  .entry .tag {
+    font-size: 10px;
+    letter-spacing: 0.09em;
+  }
+  .entry button.show-car {
+    top: calc(33px + 10.5cqw);
+    display: flex;
+  }
+  .entry .tag button {
+    padding-inline: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-course[data-stop="false"] .spray:before,
+  .night-course[data-stop="false"] .spray:after {
+    animation: rainfall 0.58s linear infinite;
+  }
+  .night-course[data-stop="false"] .spray:after {
+    animation-duration: 0.38s;
+  }
+  @keyframes rainfall {
+    to {
+      background-position: 0 80px;
+    }
+  }
+}

@@ -1,0 +1,191 @@
+.garage .entry h1 {
+  word-spacing: 0.09em;
+}
+.garage .entry p {
+  text-wrap: balance;
+}
+.pit .pit-driver .btn-primary {
+  background: linear-gradient(115deg, #e1ba7c, #f9e6bf);
+  color: #18191a;
+  box-shadow: none;
+  border: 0;
+}
+.report-switch {
+  display: none;
+}
+.driver-login,
+.score-notes,
+.licence,
+.record-book {
+  font-size: 15px;
+  border-block-start: 1px solid #ffffff29;
+  color: var(--dim);
+}
+.driver-login summary,
+.licence summary,
+.score-notes summary,
+.record-book summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 1.4;
+  padding: 12px 0;
+  color: var(--brass);
+  font-weight: 600;
+}
+.score-notes p {
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.driver-login code {
+  display: block;
+  overflow-wrap: anywhere;
+  background: #0c0d0e;
+  padding: 14px;
+  color: #eed5a8;
+}
+.driver-login a {
+  text-decoration: underline;
+}
+.licence {
+  margin: 0 0 12px;
+}
+.licence textarea {
+  margin-top: 10px;
+  width: 100%;
+  display: block;
+  font: 12px/1.5 var(--font-mono);
+  height: 60px;
+  background: #101214;
+  padding: 4px;
+  color: #f2e7d2;
+}
+.licence button,
+.licence a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-right: 18px;
+  cursor: pointer;
+}
+.track-car {
+  transition: offset-distance 0.74s cubic-bezier(0.24, 0.5, 0.5, 0.95);
+}
+.receipts {
+  display: block;
+  font-size: 11px;
+  color: #c7c8cb;
+  margin-top: 4px;
+}
+.week-map svg {
+  overflow: visible;
+}
+.pit .pit-side .formguide {
+  margin: 0;
+}
+.club .timing-row {
+  contain: layout paint;
+  content-visibility: auto;
+  contain-intrinsic-height: 70px;
+}
+.club .timing-row:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 767px) {
+  .pit .pit-layout {
+    gap: 12px;
+  }
+  .pit .pit-title {
+    padding-bottom: 4px;
+    order: -2;
+  }
+  .pit .pit-title .show-car {
+    display: none;
+  }
+  .pit .pit-title header {
+    gap: 12px;
+  }
+  .pit .pit-title h2 {
+    font-size: 26px;
+  }
+  .pit .pit-title header p {
+    display: none;
+  }
+  .pit .report-switch {
+    order: -1;
+    width: 100%;
+    display: flex;
+    border-bottom: 1px solid var(--line);
+  }
+  .report-switch button {
+    flex: 1;
+    font: 700 12px var(--font-mono);
+    min-height: 44px;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .report-switch button[aria-pressed="true"] {
+    color: var(--brass);
+    border-bottom: 2px solid var(--brass);
+  }
+  .pit-layout:has([data-view="Card"][aria-pressed="true"])
+    :is(.pit-data, .pit-side),
+  .pit-layout:has([data-view="Data"][aria-pressed="true"])
+    :is(.pit-driver, .pit-side),
+  .pit-layout:has([data-view="Awards"][aria-pressed="true"])
+    :is(.pit-driver, .pit-data) {
+    display: none;
+  }
+  .pit .pit-driver > div.relative.mx-auto {
+    width: min(33dvh, 255px) !important;
+  }
+  .pit .pit-data {
+    gap: 13px;
+  }
+  .pit .pit-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .pit-side > section:has(.award-grid) {
+    order: -1;
+  }
+  .pit-side > * {
+    margin-block: 0 !important;
+  }
+  .pit .pit-driver .mt-4 {
+    margin-top: 6px;
+  }
+  .pit .licence {
+    margin-bottom: 2px;
+  }
+  .pit .pit-layout {
+    margin-bottom: 18px;
+  }
+  .broadcast [data-duel-container] {
+    padding: 14px;
+  }
+  .broadcast [data-duel-container] header [role="status"] {
+    min-height: 0;
+  }
+  .broadcast [data-duel-cards] {
+    margin-top: 6px;
+  }
+  .broadcast .race-trace > svg {
+    height: 56px;
+  }
+  .broadcast [data-duel-sectors] {
+    margin-top: 12px;
+  }
+  .club .timing-row {
+    grid-template-columns: 24px minmax(0, 47%) 1fr 30px;
+  }
+  .receipts {
+    font-size: 9px;
+    letter-spacing: -0.4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track-car {
+    transition: none;
+  }
+}

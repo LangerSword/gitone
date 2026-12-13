@@ -8,6 +8,8 @@ out/
 next-env.d.ts
 verify-shots/
 scripts/.warm-state.json
+scripts/.warm-v*.json
+scripts/.og-warm-v*.json
 .open-next/
 .wrangler/
 prod-*.png

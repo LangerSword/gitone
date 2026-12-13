@@ -29,7 +29,7 @@ import { join } from "node:path";
 const REPO = process.cwd();
 const NS = "8d67e9c706f64ec397ea485d4fb30942";
 const BUCKET = "gitone-pngs-v2";
-const STATE = join(REPO, "scripts", ".warm-state.json");
+const STATE = join(REPO, "scripts", ".warm-v12.json");
 const LOCAL_PORT = process.env.WARM_PORT || "3001";
 const LOCAL = `http://127.0.0.1:${LOCAL_PORT}`;
 const DEFAULT_BATCH = 25;
@@ -129,12 +129,12 @@ async function warm(login) {
       if (!res.ok) return { login, ok: false, status: res.status };
       const buf = Buffer.from(await res.arrayBuffer());
       if (buf.length < 200_000) return { login, ok: false, status: `suspicious-${buf.length}B` };
-      pushPng(`cardpng:v10:${login.toLowerCase()}::`, buf);
+      pushPng(`cardpng:v12:${login.toLowerCase()}::`, buf);
 
       // Tiny card thumb for the low-cost versus fallback: two of these can be
       // composited on the request path without a Satori render.
       const thumb = await sharp(buf).resize(230, 335, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).jpeg({ quality: 82 }).toBuffer();
-      pushPng(`cardthumb:v1:${login.toLowerCase()}`, thumb);
+      pushPng(`cardthumb:v2:${login.toLowerCase()}`, thumb);
 
       warmedSet.add(login.toLowerCase());
       writeFileSync(STATE, JSON.stringify([...warmedSet].sort()));

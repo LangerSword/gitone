@@ -22,9 +22,9 @@ const base: Signals = {
   active_days_recent: 150,
   active_years: 5,
   total_contributions_lifetime: 5000,
-  prs_to_others: 60,
+  prs_opened: 60,
   reviews: 40,
-  issues_closed: 30,
+  issues_raised: 30,
   recent_commits: 600,
   recent_spike: false,
 };
@@ -33,8 +33,8 @@ describe("buildCard", () => {
   it("keeps all six stats inside 1..99 for a range of profiles", () => {
     const profiles: Signals[] = [
       base,
-      { ...base, recent_commits: 0, recent_contributions: 0, prs_to_others: 0, reviews: 0, issues_closed: 0, total_contributions_lifetime: 3, followers: 0, total_stars_owned: 0 },
-      { ...base, recent_commits: 12000, recent_contributions: 15000, active_days_recent: 350, prs_to_others: 900, reviews: 800, issues_closed: 400, followers: 90000, total_stars_owned: 300000, max_repo_stars: 120000, total_contributions_lifetime: 400000, account_age_years: 18, active_years: 18, languages: 20 },
+      { ...base, recent_commits: 0, recent_contributions: 0, prs_opened: 0, reviews: 0, issues_raised: 0, total_contributions_lifetime: 3, followers: 0, total_stars_owned: 0 },
+      { ...base, recent_commits: 12000, recent_contributions: 15000, active_days_recent: 350, prs_opened: 900, reviews: 800, issues_raised: 400, followers: 90000, total_stars_owned: 300000, max_repo_stars: 120000, total_contributions_lifetime: 400000, account_age_years: 18, active_years: 18, languages: 20 },
     ];
     for (const p of profiles) {
       const card = buildCard(p);
@@ -62,9 +62,9 @@ describe("buildCard", () => {
       recent_commits: 9000,
       recent_contributions: 10000,
       active_days_recent: 330,
-      prs_to_others: 500,
+      prs_opened: 500,
       reviews: 300,
-      issues_closed: 200,
+      issues_raised: 200,
     });
     expect(card.rtg).toBeLessThanOrEqual(88);
     expect(card.baseRTG).toBeLessThanOrEqual(88);
@@ -78,7 +78,7 @@ describe("buildCard", () => {
     expect(a.number).toBeLessThanOrEqual(99);
     expect(a.number).not.toBe(17);
 
-    const champ = buildCard({ ...base, login: "allegend", recent_commits: 12000, followers: 150000, total_stars_owned: 400000, max_repo_stars: 200000, account_age_years: 17, active_years: 17, total_contributions_lifetime: 350000, languages: 14, recent_contributions: 14000, active_days_recent: 340, prs_to_others: 400, reviews: 300, issues_closed: 250 });
+    const champ = buildCard({ ...base, login: "allegend", recent_commits: 12000, followers: 150000, total_stars_owned: 400000, max_repo_stars: 200000, account_age_years: 17, active_years: 17, total_contributions_lifetime: 350000, languages: 14, recent_contributions: 14000, active_days_recent: 340, prs_opened: 400, reviews: 300, issues_raised: 250 });
     // whatever RTG lands, drive the number path explicitly via the champion rule
     expect([1, champ.number]).toContain(champ.number);
     if (champ.rtg >= 97) expect(champ.number).toBe(1);
@@ -87,7 +87,7 @@ describe("buildCard", () => {
   it("walks a rookie out in a finish matching the rating bands", () => {
     const weak = buildCard({
       ...base,
-      recent_commits: 5, recent_contributions: 8, prs_to_others: 0, reviews: 0, issues_closed: 0,
+      recent_commits: 5, recent_contributions: 8, prs_opened: 0, reviews: 0, issues_raised: 0,
       followers: 0, total_stars_owned: 0, max_repo_stars: 0, languages: 1,
       total_contributions_lifetime: 30, account_age_years: 0.3, active_years: 1, active_days_recent: 4,
     });
@@ -233,9 +233,9 @@ describe("form vs legacy", () => {
       recent_commits: 20,
       recent_contributions: 30,
       active_days_recent: 5,
-      prs_to_others: 0,
+      prs_opened: 0,
       reviews: 0,
-      issues_closed: 0,
+      issues_raised: 0,
     });
     const dev = buildCard({
       ...base,
@@ -249,9 +249,9 @@ describe("form vs legacy", () => {
       recent_commits: 900,
       recent_contributions: 1000,
       active_days_recent: 120,
-      prs_to_others: 30,
+      prs_opened: 30,
       reviews: 20,
-      issues_closed: 15,
+      issues_raised: 15,
     });
     expect(dev.formRTG).toBeGreaterThan(vet.formRTG);
     expect(vet.legacyPoints).toBeGreaterThanOrEqual(dev.legacyPoints);

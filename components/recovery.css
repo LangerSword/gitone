@@ -1,0 +1,121 @@
+.recovery {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 30%, #303235, #111315 70%);
+  color: #faf6ec;
+  padding: 24px 0;
+}
+.recovery-inner {
+  width: min(92vw, 640px);
+  text-align: center;
+}
+.recovery a,
+.recovery button,
+.recovery input {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+}
+.recovery a {
+  color: #e7c491;
+  font: 600 14px var(--font-mono);
+  margin-top: 12px;
+}
+.recovery a.display {
+  font: italic 900 24px var(--font-display);
+  color: #faf6ec;
+  letter-spacing: -0.05em;
+}
+.recovery-road {
+  height: clamp(140px, 29vw, 260px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+}
+.recovery-road span {
+  position: absolute;
+  font: italic 900 clamp(105px, 27vw, 230px) / 1 var(--font-display);
+  letter-spacing: -0.08em;
+  padding-right: 0.1em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px #e2c59b75;
+  z-index: -1;
+}
+.recovery-road .monoposto {
+  width: 58%;
+  transform: rotate(-11deg);
+}
+.recovery h1 {
+  font: italic 850 clamp(28px, 6vw, 55px) / 1.05 var(--font-display);
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+}
+.recovery p {
+  font-size: 18px;
+  line-height: 1.4;
+  color: #d4d4d2;
+  margin: 18px auto 26px;
+  max-width: 410px;
+  overflow-wrap: anywhere;
+}
+.recovery form {
+  display: flex;
+  max-width: 415px;
+  gap: 8px;
+  margin: auto;
+}
+.recovery input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #8b8b8c;
+  border-radius: 5px;
+  background: #121416;
+  padding: 0 14px;
+}
+.recovery button {
+  background: #f8e4c3;
+  padding: 0 18px;
+  color: #161719;
+  border-radius: 5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.recovery button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.recovery :focus-visible {
+  outline: 2px solid #e5be84;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recovery-road .monoposto {
+    animation: arrive 0.7s cubic-bezier(0.18, 0.88, 0.24, 1);
+  }
+  @keyframes arrive {
+    from {
+      translate: -155% 25%;
+    }
+  }
+}
+
+.recovery h1,
+.tour-text h1 {
+  word-spacing: 0.09em;
+}
+.recovery form:has(input:nth-of-type(2)) {
+  max-width: 570px;
+}
+@media (max-width: 590px) {
+  .recovery form:has(input:nth-of-type(2)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 350px;
+  }
+  .recovery form:has(input:nth-of-type(2)) button {
+    justify-content: center;
+  }
+}

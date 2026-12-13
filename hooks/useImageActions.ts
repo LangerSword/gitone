@@ -98,7 +98,7 @@ export function useImageActions({
         }
         return r.blob();
       };
-      return attempt(0);
+      try { return await attempt(0); } catch (err) { if(!getCaptureBlob && !getCaptureNode) throw err; }
     }
     if (getCaptureBlob) {
       const blob = await getCaptureBlob();

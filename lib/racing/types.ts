@@ -53,9 +53,9 @@ export interface Signals {
   active_days_recent: number;
   active_years: number;
   total_contributions_lifetime: number;
-  prs_to_others: number;
+  prs_opened: number;
   reviews: number;
-  issues_closed: number;
+  issues_raised: number;
   recent_commits: number;
   recent_spike: boolean;
   // Per-week lap counts for the last ~year (calendar weeks, oldest first) —

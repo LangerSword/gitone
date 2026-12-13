@@ -1,5 +1,9 @@
+import {Licence,ReportSwitch} from "@/components/Licence";
+import {SaveDriver} from "@/components/Paddock";
+import { Monoposto } from "@/components/Monoposto";
+import { Seasons, FormGuide } from "@/components/Seasons";
 import type { Metadata } from "next";
-import Link from "next/link";
+import {Recovery} from "@/components/Recovery";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { DriverCard26 as DriverCard } from "@/components/DriverCard26";
@@ -16,7 +20,7 @@ import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SupportPills } from "@/components/SupportPills";
-import { GitStrip } from "@/components/GitStrip";
+
 import { WarmOnView } from "@/components/WarmOnView";
 import { PersistPrefs } from "@/components/PersistPrefs";
 import { loadCard } from "@/lib/scout";
@@ -24,7 +28,6 @@ import { pickFlag } from "@/lib/flagPriority";
 import { pickTeam } from "@/lib/teams";
 import { confettiPalette, resolveCardTheme } from "@/components/finishTheme";
 import { TrophyCabinet } from "@/components/TrophyCabinet";
-import { formatCount } from "@/lib/format";
 import { mergeAwards, overrideAwards } from "@/lib/awards";
 import { prefCookie, canWarmQueryVariant } from "@/lib/prefs";
 import type { Card } from "@/lib/racing/types";
@@ -37,9 +40,9 @@ export async function generateMetadata({
   const { username } = await params;
   const res = await loadCard(username);
   if ("error" in res) {
-    const img = `/${username.toLowerCase()}/opengraph-image?ogv=11`;
+    const img = "/og-root-v6.png";
     return {
-      title: username,
+      title: "Driver unavailable",robots:{index:false,follow:false},
       openGraph: { title: `${username} · gitone`, images: [img] },
       twitter: { card: "summary_large_image", title: `${username} · gitone`, images: [img] },
     };
@@ -51,32 +54,9 @@ export async function generateMetadata({
     title: `${card.name} · RTG ${card.rtg}`,
     description,
     alternates: { canonical: `/${card.login}` },
-    openGraph: { title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=11`] },
-    twitter: { card: "summary_large_image", title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=11`] },
+    openGraph: { title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=12`] },
+    twitter: { card: "summary_large_image", title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=12`] },
   };
-}
-
-function ScoutError({ username, message }: { username: string; message: string }) {
-  return (
-    <main className="mx-auto max-w-xl px-5 py-28 text-center">
-      <div className="lights justify-center" aria-hidden="true">
-        <span className="lamp on" />
-      </div>
-      <h1 className="mono mt-6 text-[13px] font-bold tracking-[0.22em]" style={{ color: "var(--ink)" }}>
-        RED FLAG · @{username}
-      </h1>
-      <p className="mt-3 text-[14px] leading-relaxed" style={{ color: "var(--dim)" }}>
-        {message}
-      </p>
-      <Link
-        href="/"
-        className="mono mt-8 inline-block px-5 py-3 text-[11px] font-bold tracking-[0.16em]"
-        style={{ background: "var(--f1-red)", color: "#ffffff" }}
-      >
-        BACK TO THE GRID
-      </Link>
-    </main>
-  );
 }
 
 const POPS = ["podium", "winner", "champion", "founder"] as const;
@@ -93,7 +73,7 @@ export default async function DriverPage({
   const res = await loadCard(username);
   if ("error" in res) {
     if (res.error.type === "notfound" || res.error.type === "invalid") notFound();
-    return <ScoutError username={username} message={res.error.message} />;
+    return <Recovery kind="retry"/>;
   }
 
   const { card } = res;
@@ -132,15 +112,8 @@ export default async function DriverPage({
       : {}),
   };
   const cabinet = mergeAwards(card.awards ?? [], overrideAwards(team?.code ?? null, displayFlag));
-  const raced = (card.years ?? []).filter((y) => y.commits + y.prs + y.reviews + y.issues + y.restricted > 0);
-  const maxYear = Math.max(1, ...raced.map((y) => y.commits + y.prs + y.reviews + y.issues + y.restricted));
-  const bestYear = raced.reduce(
-    (a, b) => (b.commits + b.prs + b.reviews + b.issues + b.restricted > a.commits + a.prs + a.reviews + a.issues + a.restricted ? b : a),
-    raced[0] ?? { year: 0, commits: 0, prs: 0, reviews: 0, issues: 0, restricted: 0 },
-  );
-
   return (
-    <main className="flex min-h-screen flex-col" style={{ "--livery": accent } as React.CSSProperties}>
+    <main className="pit flex min-h-screen flex-col" style={{ "--livery": accent } as React.CSSProperties}>
       <SiteHeader back />
       {(typeof sp.team === "string" || typeof sp.country === "string") && (
         <PersistPrefs
@@ -151,107 +124,8 @@ export default async function DriverPage({
       )}
 
       <div className="stage flex-1">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-8 px-5 py-8 sm:px-8 lg:grid lg:grid-cols-[248px_minmax(0,1fr)_340px] lg:gap-10 lg:py-3">
-          {/* ── left rail: race craft, traits, silverware, seasons ─────── */}
-          <aside className="order-2 space-y-6 lg:order-1">
-            <Reveal>
-              <Section title="RACE CRAFT" accent={accent}>
-                <AttributeRow label="Wet pace">
-                  <Tip text={card.report.reasons.wetPace} align="right">
-                    <span className="mono font-bold" style={{ color: "var(--purple)" }}>{card.report.wetPace}/5</span>
-                  </Tip>
-                </AttributeRow>
-                <AttributeRow label="Tyre management">
-                  <Tip text={card.report.reasons.tyre} align="right">
-                    <span className="mono font-bold" style={{ color: "var(--green)" }}>{card.report.tyre}/5</span>
-                  </Tip>
-                </AttributeRow>
-                <AttributeRow label="DRS flap">
-                  <Tip text={card.report.reasons.drs} align="right">
-                    <span className="mono font-bold" style={{ color: card.report.drsOpen ? "var(--green)" : "var(--faint)" }}>
-                      {card.report.drsOpen ? "OPEN" : "CLOSED"}
-                    </span>
-                  </Tip>
-                </AttributeRow>
-              </Section>
-            </Reveal>
-
-            <Reveal delay={50}>
-              <Section title="DRIVER TRAITS" accent={accent}>
-                <TraitChips card={flagged} accent={accent} />
-              </Section>
-            </Reveal>
-
-            <Reveal delay={100}>
-              <Section
-                title="TROPHY CABINET"
-                accent={accent}
-                aside={<span className="mono text-[11px] tracking-[0.1em]" style={{ color: "var(--faint)" }}>{cabinet.length} HELD</span>}
-              >
-                <TrophyCabinet awards={cabinet} />
-              </Section>
-            </Reveal>
-
-            {raced.length > 0 && (
-              <Reveal delay={150}>
-                <Section title="SEASONS RACED" accent={accent}>
-                  <div className="space-y-2 pt-0.5">
-                    {raced.slice(-6).map((y) => {
-                      const total = y.commits + y.prs + y.reviews + y.issues + y.restricted;
-                      const isBest = y.year === bestYear.year;
-                      return (
-                        <div key={y.year} className="flex items-center gap-2.5">
-                          <span className="mono w-7 text-[11px]" style={{ color: isBest ? "var(--green)" : "var(--faint)" }}>
-                            {String(y.year).slice(2)}
-                          </span>
-                          <div className="h-[3px] flex-1 overflow-hidden" style={{ background: "rgba(255,255,255,0.06)" }}>
-                            <div
-                              className="bar-fill h-full"
-                              style={{
-                                width: `${Math.max(3, (total / maxYear) * 100)}%`,
-                                background: isBest ? "var(--green)" : accent,
-                              }}
-                            />
-                          </div>
-                          <span className="mono w-9 text-right text-[11px]" style={{ color: isBest ? "var(--green)" : "var(--dim)" }}>
-                            {formatCount(total)}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Section>
-              </Reveal>
-            )}
-
-            <Reveal delay={200}>
-              <Section title="CAREER TOTALS" accent={accent}>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                  {(["laps", "silverware", "grandstand", "mileage"] as const).map((key) => {
-                    const metric = card.report.metrics.find((m) => m.label.startsWith(key === "laps" ? "laps" : key));
-                    if (!metric) return null;
-                    return (
-                      <div key={key}>
-                        <div className="mono text-[18px] font-extrabold leading-none" style={{ color: "var(--ink)" }}>
-                          {formatCount(metric.value)}
-                        </div>
-                        <div className="mono mt-1 text-[11px] tracking-[0.12em]" style={{ color: "var(--faint)" }}>
-                          {metric.label.toUpperCase()}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Section>
-            </Reveal>
-          </aside>
-
-          {/* ── centre: the report, then the card as the light ─────────── */}
-          <div className="order-1 lg:order-2">
-            <div className="mb-3">
-              <ReportHeader card={flagged} accent={accent} />
-            </div>
-
+        <div className="pit-layout"><ReportSwitch/>
+          <div className="pit-driver">
             {card.founder?.edition && (
               <div
                 className="mx-auto mb-3 flex max-w-[340px] flex-nowrap items-center justify-center gap-2 rounded-[12px] border px-3 py-2"
@@ -300,22 +174,58 @@ export default async function DriverPage({
 
             <Reveal delay={100} className="mt-4">
               <div style={{ maxWidth: 340, margin: "0 auto" }}>
-                <CardActions login={card.login} name={card.name} rtg={card.rtg} finishLabel={card.finishLabel} />
+                <SaveDriver login={card.login}/>
+                <Licence login={card.login}/>
+                <CardActions country={override?displayFlag:null} team={team?.code} login={card.login} name={card.name} rtg={card.rtg} finishLabel={card.finishLabel} />
                 <p className="mono mt-4 text-center text-[10.5px] tracking-[0.14em]" style={{ color: "var(--faint)" }}>
                   SCORED LIVE FROM GITHUB&apos;S GRAPHQL API · RE-SCOUTED EVERY 2H
                 </p>
               </div>
             </Reveal>
           </div>
+          <div className="pit-title"><ReportHeader card={flagged} accent={accent} />
+            <div className="show-car" key={flagged.constructor.code}><Monoposto paint={flagged.constructor.color} number={flagged.number}/></div></div>
+          <div className="pit-data">
+            <details className="score-notes"><summary>What earned this rating?</summary>
+              <p>Base {card.baseRTG} / 88 + {card.legacyPoints} legacy points. {card.login.toLowerCase()==='torvalds'||card.founder?'This commemorative card has a fixed headline rating.':'Standard cards are capped at 95.'} Duels use six unpinned form scores.</p>
+              <p>Racecraft weighs reviews more than opened PRs. Restricted activity contributes to overall activity, not reported commits. Ratings describe GitHub activity, not code quality.</p>
+            </details><Seasons a={flagged} />
+            <ReportTabs card={flagged} accent={accent} />
+            <LapTelemetry a={flagged} accentA={accent} />
+          </div>
+          <aside className="pit-side space-y-6">
+            <FormGuide card={flagged} />
+            <Section title="TROPHY CABINET" accent="var(--brass)" aside={<span className="mono text-[11px] text-[var(--dim)]">{cabinet.length} HELD</span>}>
+              <TrophyCabinet driver={card.login} awards={cabinet} />
+            </Section>
+            <Reveal>
+              <Section title="RACE CRAFT" accent={accent}>
+                <AttributeRow label="Wet pace">
+                  <Tip text={card.report.reasons.wetPace} align="right">
+                    <span className="mono font-bold" style={{ color: "var(--purple)" }}>{card.report.wetPace}/5</span>
+                  </Tip>
+                </AttributeRow>
+                <AttributeRow label="Tyre management">
+                  <Tip text={card.report.reasons.tyre} align="right">
+                    <span className="mono font-bold" style={{ color: "var(--green)" }}>{card.report.tyre}/5</span>
+                  </Tip>
+                </AttributeRow>
+                <AttributeRow label="DRS flap">
+                  <Tip text={card.report.reasons.drs} align="right">
+                    <span className="mono font-bold" style={{ color: card.report.drsOpen ? "var(--green)" : "var(--faint)" }}>
+                      {card.report.drsOpen ? "OPEN" : "CLOSED"}
+                    </span>
+                  </Tip>
+                </AttributeRow>
+              </Section>
+            </Reveal>
 
-          {/* ── right rail: one tabbed readout, no long scroll ─────────── */}
-          <aside className="order-3">
-            <Reveal delay={60}>
-              <ReportTabs card={flagged} accent={accent} />
+            <Reveal delay={50}>
+              <Section title="DRIVER TRAITS" accent={accent}>
+                <TraitChips card={flagged} accent={accent} />
+              </Section>
             </Reveal>
-            <Reveal delay={120}>
-              <LapTelemetry a={flagged} accentA={accent} />
-            </Reveal>
+
           </aside>
         </div>
       </div>
@@ -328,9 +238,9 @@ export default async function DriverPage({
           selector='[data-card="f1-26"]'
         />
       )}
-      <GitStrip />
+      <div className="checker h-2 opacity-30" aria-hidden/>
       <SiteFooter />
-      <SupportPills />
+      <aside className="partners"><SupportPills /></aside>
     </main>
   );
 }

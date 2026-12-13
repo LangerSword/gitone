@@ -45,17 +45,17 @@ function avatarFor(url: string): string {
 }
 
 
-export function DriverCard26({ card, eager = false }: { card: CardPreview; eager?: boolean }) {
+export function DriverCard26({ card, eager = false, edition }: { card: CardPreview; eager?: boolean; edition?: string }) {
   const livery = card.constructor.color;
   const flag = flagUrl(card.country, 80);
   const { first, last } = nameLines(card.name);
-  const nameSize = last.length > 11 ? 8.0 : last.length > 8 ? 9.8 : 11.0;
+  const nameSize = Math.min(11, 147 / Math.max(1,last.length));
   const avatar = avatarFor(card.avatarUrl);
   const founder = card.finish === "founder" || !!card.founder;
   const goat = !founder && (GOAT_LOGINS.includes(card.login.toLowerCase()) || card.login.toLowerCase() === GOAT_LOGIN || (card.number === 1 && card.rtg >= 97));
   const plate = founder ? { bg: FOUNDER_PLATE, ink: FOUNDER_INK } : goat ? GOAT_PLATE : (PLATES[card.finish] ?? PLATES.podium);
   const ink = plate.ink;
-  const label = rgba(ink, 0.68);
+  const label = rgba(ink, 0.82);
   const plateMask = `url("${plate.bg}")`;
   const chip = goat ? "THE GOAT" : card.finishLabel;
   // Each plate cuts a different crest/inner frame — the aperture rides the
@@ -128,6 +128,8 @@ export function DriverCard26({ card, eager = false }: { card: CardPreview; eager
         </div>
       )}
 
+      {edition && <div key={edition} aria-hidden className="earned-inlay" data-edition={edition} style={{position:"absolute",inset:0,maskImage:plateMask,maskSize:"100% 100%",pointerEvents:"none"}}><div/></div>}
+      <div aria-hidden style={{position:'absolute',top:'52%',left:'14%',width:'24%',height:'1.4%',background:`repeating-linear-gradient(112deg,${ink} 0 0.55cqw, transparent .55cqw 1.25cqw)`,opacity:.6}}/>
       {/* left identity column */}
       <div style={{ position: "absolute", left: "14%", top: "9.5%", zIndex: 3 }}>
         <div className="mono" style={{ fontSize: "3.1cqw", fontWeight: 700, letterSpacing: "0.26em", color: label }}>RTG</div>
