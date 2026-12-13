@@ -14,7 +14,21 @@ function copy(text: string) {
 // zone downloads with busy/done states, the caret menu adds Copy image, Copy
 // link, open/embed/JSON. Sharing is a single icon button; the duel is a
 // rolling fixture plate below. Three tiers, one radius.
-export function CardActions({ login, name, rtg, finishLabel }: { login: string; name?: string; rtg?: number; finishLabel?: string }) {
+export function CardActions({
+  login,
+  name,
+  rtg,
+  finishLabel,
+  country,
+  team,
+}: {
+  country?: string | null;
+  team?: string | null;
+  login: string;
+  name?: string;
+  rtg?: number;
+  finishLabel?: string;
+}) {
   const [copied, setCopied] = useState<string | null>(null);
 
   const flash = (k: string) => {
@@ -23,8 +37,12 @@ export function CardActions({ login, name, rtg, finishLabel }: { login: string; 
   };
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const pngUrl = `${origin}/${login}.png`;
-  const linkUrl = typeof window !== "undefined" ? window.location.href : `${origin}/${login}`;
+  const pinned = new URLSearchParams();
+  if (country) pinned.set("country", country);
+  if (team) pinned.set("team", team);
+  const linkUrl = `${origin}/${login}${pinned.size ? "?" + pinned : ""}`;
+  pinned.set("v", "12");
+  const pngUrl = `${origin}/${login}.png?${pinned}`;
   const who = name ?? login;
   // X copy: concrete numbers first (his RTG, his grade), then what the numbers
   // are made of, then the CTA. The flag is the only emoji that earns its slot.
@@ -40,7 +58,10 @@ export function CardActions({ login, name, rtg, finishLabel }: { login: string; 
 
         <SplitDownload
           label="Download card"
-          getCaptureNode={() => document.querySelector<HTMLElement>('[data-card="f1-26"]')}
+          posterUrl={pngUrl}
+          getCaptureNode={() =>
+            document.querySelector<HTMLElement>('[data-card="f1-26"]')
+          }
           filename={`${login}-gitone.png`}
           linkUrl={linkUrl}
           shareText={shareText}
@@ -63,12 +84,16 @@ export function CardActions({ login, name, rtg, finishLabel }: { login: string; 
                 role="menuitem"
                 className="menu-item"
                 onClick={() => {
-                  copy(`[![My gitone card](${pngUrl})](${origin}/${login})`);
+                  copy(`[![My gitone card](${pngUrl})](${linkUrl})`);
                   flash("embed");
                   setTimeout(close, 650);
                 }}
               >
-                {copied === "embed" ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+                {copied === "embed" ? (
+                  <Check size={15} aria-hidden />
+                ) : (
+                  <Copy size={15} aria-hidden />
+                )}
                 {copied === "embed" ? "Copied" : "Copy embed Markdown"}
               </button>
               <button
@@ -81,7 +106,11 @@ export function CardActions({ login, name, rtg, finishLabel }: { login: string; 
                   setTimeout(close, 650);
                 }}
               >
-                {copied === "json" ? <Check size={15} aria-hidden /> : <Code2 size={15} aria-hidden />}
+                {copied === "json" ? (
+                  <Check size={15} aria-hidden />
+                ) : (
+                  <Code2 size={15} aria-hidden />
+                )}
                 {copied === "json" ? "Copied" : "Copy JSON API URL"}
               </button>
             </>

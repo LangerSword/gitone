@@ -3,7 +3,7 @@ import {SaveDriver} from "@/components/Paddock";
 import { Monoposto } from "@/components/Monoposto";
 import { Seasons, FormGuide } from "@/components/Seasons";
 import type { Metadata } from "next";
-import Link from "next/link";
+import {Recovery} from "@/components/Recovery";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { DriverCard26 as DriverCard } from "@/components/DriverCard26";
@@ -20,7 +20,7 @@ import { Reveal } from "@/components/Reveal";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SupportPills } from "@/components/SupportPills";
-import { GitStrip } from "@/components/GitStrip";
+
 import { WarmOnView } from "@/components/WarmOnView";
 import { PersistPrefs } from "@/components/PersistPrefs";
 import { loadCard } from "@/lib/scout";
@@ -40,9 +40,9 @@ export async function generateMetadata({
   const { username } = await params;
   const res = await loadCard(username);
   if ("error" in res) {
-    const img = `/${username.toLowerCase()}/opengraph-image?ogv=11`;
+    const img = "/og-root-v6.png";
     return {
-      title: username,
+      title: "Driver unavailable",robots:{index:false,follow:false},
       openGraph: { title: `${username} · gitone`, images: [img] },
       twitter: { card: "summary_large_image", title: `${username} · gitone`, images: [img] },
     };
@@ -54,32 +54,9 @@ export async function generateMetadata({
     title: `${card.name} · RTG ${card.rtg}`,
     description,
     alternates: { canonical: `/${card.login}` },
-    openGraph: { title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=11`] },
-    twitter: { card: "summary_large_image", title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=11`] },
+    openGraph: { title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=12`] },
+    twitter: { card: "summary_large_image", title: `${card.name} · RTG ${card.rtg} · gitone`, description, images: [`/${card.login}/opengraph-image?ogv=12`] },
   };
-}
-
-function ScoutError({ username, message }: { username: string; message: string }) {
-  return (
-    <main className="mx-auto max-w-xl px-5 py-28 text-center">
-      <div className="lights justify-center" aria-hidden="true">
-        <span className="lamp on" />
-      </div>
-      <h1 className="mono mt-6 text-[13px] font-bold tracking-[0.22em]" style={{ color: "var(--ink)" }}>
-        RED FLAG · @{username}
-      </h1>
-      <p className="mt-3 text-[14px] leading-relaxed" style={{ color: "var(--dim)" }}>
-        {message}
-      </p>
-      <Link
-        href="/"
-        className="mono mt-8 inline-block px-5 py-3 text-[11px] font-bold tracking-[0.16em]"
-        style={{ background: "var(--f1-red)", color: "#ffffff" }}
-      >
-        BACK TO THE GRID
-      </Link>
-    </main>
-  );
 }
 
 const POPS = ["podium", "winner", "champion", "founder"] as const;
@@ -96,7 +73,7 @@ export default async function DriverPage({
   const res = await loadCard(username);
   if ("error" in res) {
     if (res.error.type === "notfound" || res.error.type === "invalid") notFound();
-    return <ScoutError username={username} message={res.error.message} />;
+    return <Recovery kind="retry"/>;
   }
 
   const { card } = res;
@@ -199,7 +176,7 @@ export default async function DriverPage({
               <div style={{ maxWidth: 340, margin: "0 auto" }}>
                 <SaveDriver login={card.login}/>
                 <Licence login={card.login}/>
-                <CardActions login={card.login} name={card.name} rtg={card.rtg} finishLabel={card.finishLabel} />
+                <CardActions country={override?displayFlag:null} team={team?.code} login={card.login} name={card.name} rtg={card.rtg} finishLabel={card.finishLabel} />
                 <p className="mono mt-4 text-center text-[10.5px] tracking-[0.14em]" style={{ color: "var(--faint)" }}>
                   SCORED LIVE FROM GITHUB&apos;S GRAPHQL API · RE-SCOUTED EVERY 2H
                 </p>
@@ -219,7 +196,7 @@ export default async function DriverPage({
           <aside className="pit-side space-y-6">
             <FormGuide card={flagged} />
             <Section title="TROPHY CABINET" accent="var(--brass)" aside={<span className="mono text-[11px] text-[var(--dim)]">{cabinet.length} HELD</span>}>
-              <TrophyCabinet awards={cabinet} />
+              <TrophyCabinet driver={card.login} awards={cabinet} />
             </Section>
             <Reveal>
               <Section title="RACE CRAFT" accent={accent}>
@@ -261,7 +238,7 @@ export default async function DriverPage({
           selector='[data-card="f1-26"]'
         />
       )}
-      <GitStrip />
+      <div className="checker h-2 opacity-30" aria-hidden/>
       <SiteFooter />
       <aside className="partners"><SupportPills /></aside>
     </main>

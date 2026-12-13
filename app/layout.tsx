@@ -6,6 +6,7 @@ import "./globals.css";
 import "./garage.css";
 import "./pit.css";
 import "./atelier.css";
+import "./race.css";
 
 // Barlow Condensed — the broadcast grotesque: display, buttons, card names.
 const barlowc = localFont({
@@ -55,17 +56,17 @@ const archivo = localFont({ src: "./fonts/Archivo-var.ttf", variable: "--font-ar
 const archivoItalic = localFont({ src: "./fonts/Archivo-Italic-var.ttf", variable: "--font-archivo-it", weight: "100 900", style: "italic", display: "swap" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://gitone.langersword.in"),
   title: {
-    default: "gitone · your github, rated like f1",
+    default: "GitOne · Race your GitHub",
     template: "%s · gitone",
   },
   description:
     "Turn any GitHub profile into an F1 26 driver card. EXP, RAC, AWA and PAC scored live from real commits, PRs and reviews, then raced head-to-head.",
   openGraph: {
-    title: "gitone · your github, rated like f1",
+    title: "GitOne · Race your GitHub",
     description:
-      "GitHub profiles as F1 26 driver cards: EXP, RAC, AWA, PAC scored live from real commits, PRs and reviews.",
+      "Get your driver card, race a rival across six sectors and enter the weekly GitHub championship.",
     type: "website",
     // A static file, not the dynamic /opengraph-image route. Link previews are
     // fetched by crawlers (X, Slack, Telegram) that retry rarely and cache
@@ -75,19 +76,19 @@ export const metadata: Metadata = {
     // which X renders as a plain white panel.
     images: [
       {
-        url: "/og-root-v5.png",
+        url: "/og-root-v6.png",
         width: 1200,
         height: 630,
-        alt: "gitone · your github, rated like f1",
+        alt: "GitOne · Race your GitHub",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "gitone · your github, rated like f1",
+    title: "GitOne · Race your GitHub",
     description:
-      "GitHub profiles as F1 26 driver cards: EXP, RAC, AWA, PAC scored live from real commits, PRs and reviews.",
-    images: ["/og-root-v5.png"],
+      "Get your driver card, race a rival across six sectors and enter the weekly GitHub championship.",
+    images: ["/og-root-v6.png"],
   },
   robots: { index: true, follow: true },
 };

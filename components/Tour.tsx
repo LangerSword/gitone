@@ -9,49 +9,76 @@ import { classify } from "@/lib/grid";
 import { StatRadar } from "./StatRadar";
 import { Circuit } from "./Circuit";
 import "./tour.css";
-const version = "gitone:intro:2026-grid-01";
+import { TrophyCabinet } from "./TrophyCabinet";
+const version = "gitone:intro:2026-grid-02";
 const chapters = [
   [
+    "intro",
     "GitOne is now revamped",
     "Here’s what we added",
-    "A new night circuit, driver garages and a weekly championship. Take a lap through the changes.",
+    "Take your driver card to GitHub, build a garage and compete for weekly points.",
   ],
   [
+    "grid",
     "Pick your rival",
     "Starting grid",
-    "Browse liveries, switch to wet weather or launch a head-to-head straight from the grid. Tap the car to test your reaction time.",
+    "Swipe through the cars, switch to wet weather or start a head-to-head. Tap the car above the headline for a reaction test.",
   ],
   [
+    "licence",
+    "Take it to GitHub",
+    "README licence",
+    "Your card has sharper lettering and an engraved finish. Open “Embed in your GitHub README” on your report to copy a compact licence with six ratings and an activity chart.",
+  ],
+  [
+    "report",
     "Read your form",
     "Driver report",
-    "Explore the six sectors, scrub weekly activity and compare seasons. Your race form and career card now sit side by side.",
+    "Hover or tap a sector to isolate it. Compare your career card with current race form, then explore weekly activity and past seasons.",
   ],
   [
+    "mobile",
+    "Switch views",
+    "Mobile report",
+    "Tap Card, Data or Awards to move between your driver card, analytics and trophy cabinet without scrolling through the whole report. Try Awards, then tap a trophy.",
+  ],
+  [
+    "garage",
     "Build a garage",
-    "Rating history",
-    "Sign in with GitHub to sync drivers across devices. Each new day you save adds a dated snapshot of rating and form.",
+    "History & sync",
+    "Save a driver to track daily rating snapshots and weekly race results. Guest saves stay in this browser. Verify your GitHub account in the garage to sync new saves across devices.",
   ],
   [
+    "edition",
     "Earn the finish",
     "Special editions",
-    "Unlock Endurance for 12 active weeks, Pit Crew for 100 reviews in a year or Millennium for 1,000 commits in a year. Find your trophies on the report.",
+    "Unlock Endurance with 12 consecutive active weeks, Pit Crew with 100 reviews in a year or Millennium with 1,000 commits in a year.",
   ],
   [
+    "points",
+    "How points work",
+    "10 per day · 70 per week",
+    "Earn up to 3 points for activity, 4 for an external public PR opened and merged that week, and 3 for reviewing another author’s public PR. Each reviewed PR counts once.",
+  ],
+  [
+    "weekly",
     "Race the week",
     "Championship",
-    "Enter a GitHub profile. External merges and reviews now earn more than volume alone. Replay Monday through Sunday to see the lead change.",
+    "Replay the last full week, day by day. Cars move with the scores. Switch weeks to revisit earlier rounds. On driver cards, restricted activity no longer counts as commits.",
   ],
   [
+    "org",
     "Bring your team",
     "Organization weekend",
-    "Enter an organization to race its public members on their profile activity. Share the race link with your team.",
+    "Race an organization’s public members on their GitHub activity across projects. Share the race link so everyone can replay the same round.",
   ],
   [
+    "duel",
     "Lights out",
     "Sector replay",
-    "Watch both cars leave the grid, replay each sector and compare career history after the flag.",
+    "Follow both cars from the starting lights to the flag. Pick a sector to rewind the score and see where the lead changed.",
   ],
-];
+] as const;
 // Recorded GitHub contribution counts, 30 Nov – 6 Dec 2026. Never used for live standings.
 const sample = classify([
   {
@@ -82,15 +109,102 @@ const sample = classify([
     },
   },
 ]);
-function Scene({ n }: { n: number }) {
+function MobileDemo() {
+  const [tab, select] = useState("Card");
+  return (
+    <div className="tour-device">
+      <div className="tour-views">
+        {["Card", "Data", "Awards"].map((t) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => select(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="tour-device-art" key={tab}>
+        {tab === "Card" ? (
+          <div style={{ width: 110 }}>
+            <DriverCard26 card={SAMPLE_CARDS[0]} eager />
+          </div>
+        ) : tab === "Data" ? (
+          <div className="tour-week">
+            {sample.map((r) => (
+              <div key={r.login}>
+                <span>@{r.login}</span>
+                <i style={{ width: (r.score / 70) * 100 + "%" }} />
+                <b>{r.score}</b>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <TrophyCabinet
+            driver="torvalds"
+            awards={[
+              {
+                key: "wdc",
+                year: 2018,
+                reason:
+                  "2,197 contributions across commits, pull requests, reviews and issues.",
+              },
+              {
+                key: "wdc",
+                year: 2020,
+                reason:
+                  "2,661 contributions across commits, pull requests and reviews.",
+              },
+              {
+                key: "wdc",
+                year: 2022,
+                reason:
+                  "2,617 contributions across commits, pull requests, reviews and issues.",
+              },
+              { key: "fastest_lap", reason: "Pace rating: 99 out of 99." },
+            ]}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+function Scene({ scene }: { scene: (typeof chapters)[number][0] }) {
   const card = SAMPLE_CARDS[0];
-  if (n === 2)
+  if (scene === "mobile") return <MobileDemo />;
+  if (scene === "licence")
+    return (
+      <figure className="tour-licence">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/drivers/licence-sample.svg"
+          width={740}
+          height={216}
+          alt="Example GitOne README licence for Torvalds"
+        />
+        <figcaption>README.md · @torvalds</figcaption>
+      </figure>
+    );
+  if (scene === "points")
+    return (
+      <div className="tour-week">
+        {[
+          ["Activity", 3],
+          ["External merge", 4],
+          ["PR review", 3],
+        ].map(([name, value]) => (
+          <div key={name}>
+            <span>{name}</span>
+            <i style={{ width: `${Number(value) * 25}%` }} />
+            <b>+{value}</b>
+          </div>
+        ))}
+        <small>Daily limits</small>
+      </div>
+    );
+  if (scene === "report")
     return (
       <div className="tour-radar">
         <StatRadar card={card} size={218} />
       </div>
     );
-  if (n === 5)
+  if (scene === "weekly")
     return (
       <div className="tour-week">
         {sample.map((r) => (
@@ -103,34 +217,37 @@ function Scene({ n }: { n: number }) {
         <small>Weekly results · 30 Nov – 6 Dec 2026</small>
       </div>
     );
-  if (n === 7 || n === 6 || n === 1)
+  if (scene === "duel" || scene === "org" || scene === "grid")
     return (
       <div className="tour-cars">
-        {n === 1 && <Circuit wet paused={false} />}
-        {[...Array(n === 6 ? 4 : n === 1 ? 1 : 2)].map((_, i) => (
-          <Monoposto
-            key={i}
-            number={i + 1}
-            paint={["#f6c488", "#81c3ed", "#ee7156", "#bec0c4"][i]}
-          />
-        ))}
+        {scene === "grid" && <Circuit wet paused={false} />}
+        {[...Array(scene === "org" ? 4 : scene === "grid" ? 1 : 2)].map(
+          (_, i) => (
+            <Monoposto
+              key={i}
+              number={i + 1}
+              paint={["#f6c488", "#81c3ed", "#ee7156", "#bec0c4"][i]}
+            />
+          ),
+        )}
       </div>
     );
   return (
     <div className="tour-cards">
-      {n === 0 && <Circuit wet={false} paused={false} />}
-      {(n === 4 ? [card] : [SAMPLE_CARDS[2], SAMPLE_CARDS[1], card]).map(
-        (c) => (
-          <div key={c.login} className="tour-plate" inert>
-            <DriverCard26
-              card={c}
-              eager
-              edition={n === 4 ? "Millennium" : undefined}
-            />
-          </div>
-        ),
-      )}
-      {n === 4 && <strong>Millennium</strong>}
+      {scene === "intro" && <Circuit wet={false} paused={false} />}
+      {(scene === "edition"
+        ? [card]
+        : [SAMPLE_CARDS[2], SAMPLE_CARDS[1], card]
+      ).map((c) => (
+        <div key={c.login} className="tour-plate" inert>
+          <DriverCard26
+            card={c}
+            eager
+            edition={scene === "edition" ? "Millennium" : undefined}
+          />
+        </div>
+      ))}
+      {scene === "edition" && <strong>Millennium</strong>}
     </div>
   );
 }
@@ -143,11 +260,12 @@ export function Tour() {
     function open() {
       setVisible(true);
       step(0);
+      el.scrollTop = 0;
       if (!el.open) el.showModal();
     }
     window.addEventListener("g1:tour", open);
     try {
-      if (!localStorage.getItem(version)) {
+      if (location.pathname === "/" && !localStorage.getItem(version)) {
         open();
       }
     } catch {
@@ -164,13 +282,16 @@ export function Tour() {
     }
     dialog.current?.close();
   }
-  const [title, label, body] = chapters[n];
+  useEffect(() => {
+    if (dialog.current) dialog.current.scrollTop = 0;
+  }, [n]);
+  const [scene, title, label, body] = chapters[n];
   return (
     <dialog
       ref={dialog}
       className="grid-tour"
       aria-labelledby="tour-title"
-      onCancel={close}
+      onCancel={(event) => {if(event.target===event.currentTarget)close()}}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") step(Math.min(n + 1, chapters.length - 1));
         if (e.key === "ArrowLeft") step(Math.max(0, n - 1));
@@ -178,11 +299,14 @@ export function Tour() {
     >
       <header>
         <b>GITONE</b>
-        <span>{String(n + 1).padStart(2, "0")} / 08</span>
+        <span>
+          {String(n + 1).padStart(2, "0")} /{" "}
+          {String(chapters.length).padStart(2, "0")}
+        </span>
         <button onClick={close}>Skip tour ↗</button>
       </header>
       <div className="tour-wrap" key={n}>
-        <div className="tour-art">{visible && <Scene n={n} />}</div>
+        <div className="tour-art">{visible && <Scene scene={scene} />}</div>
         <div className="tour-text" aria-live="polite">
           <small>{label}</small>
           {visible && <h1 id="tour-title">{title}</h1>}

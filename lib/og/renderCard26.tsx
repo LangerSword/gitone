@@ -323,7 +323,7 @@ async function renderCardPngSharp(card: Card, width: number): Promise<Buffer> {
   plate = await sharp(plate).composite([{ input: metalPng, blend: "dest-in" }]).png().toBuffer();
 
   // 5. the engraved type layer
-  const textPng = Buffer.from(await new ImageResponse(textTree(card, assets, w), { width: w, height: H, fonts }).arrayBuffer());
+  const textPng = Buffer.from(await new ImageResponse(textTree(card, assets, w, pickPlate(card).ink), { width: w, height: H, fonts }).arrayBuffer());
 
   // 6. frame the crest on a TRANSPARENT ground — the card is a cutout: the
   //    plate silhouette carries its own alpha, so the README/OG/poster

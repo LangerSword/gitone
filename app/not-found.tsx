@@ -1,24 +1,3 @@
-import Link from "next/link";
-import { SiteFooter } from "@/components/SiteFooter";
-
-export default function NotFound() {
-  return (
-    <>
-      <main className="mx-auto max-w-xl px-5 py-28 text-center">
-        <div className="lights justify-center" aria-hidden="true">
-          <span className="on" style={{ background: "radial-gradient(circle at 35% 30%, #ff4a41, #b30400 68%)" }} />
-        </div>
-        <h1 className="mt-6 mono text-[15px] tracking-[0.2em]" style={{ color: "var(--ink)" }}>
-          NO SUCH DRIVER ON THE GRID
-        </h1>
-        <p className="mt-3 text-[14px]" style={{ color: "var(--dim)" }}>
-          That login never took a lap. Check the spelling and try again.
-        </p>
-        <Link href="/" className="btn btn-primary mt-8 inline-flex">
-          Back to the grid
-        </Link>
-      </main>
-      <SiteFooter />
-    </>
-  );
-}
+import {Recovery} from '@/components/Recovery';
+export const metadata={title:'Page not found',robots:{index:false,follow:false}};
+export default function NotFound(){return <Recovery/>}

@@ -11,5 +11,5 @@ export function cardCacheKey(
 ): string {
   const flag = normalizeCountry(country) ?? "";
   const teamCode = team ? (pickTeam(team)?.code ?? "") : "";
-  return `cardpng:v11:${login.toLowerCase()}:${flag}:${teamCode}`;
+  return `cardpng:v12:${login.toLowerCase()}:${flag}:${teamCode}`;
 }

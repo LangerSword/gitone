@@ -26,7 +26,7 @@ export function BattleActions({
     <div className="flex flex-wrap items-start gap-2">
       <ShareRow url={url} text={text} />
       <SplitDownload
-        label="Download result"
+        label="Download result" posterUrl={`/${username}/vs/${opponent}.png?v=39`}
         getCaptureBlob={() => captureVersusPoster(username, opponent, duel)}
         capturePixelRatio={1}
         filename={`${username}-vs-${opponent}-gitone.png`}

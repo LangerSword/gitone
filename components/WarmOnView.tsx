@@ -45,7 +45,7 @@ export function WarmOnView({
         // still get their bytes from R2, which is the authoritative store.
         const cacheKey = kind === "teaser" ? `/__preview/teaser/${a}/${b}` : null;
         const store = cacheKey && typeof caches !== "undefined"
-          ? await caches.open("gitone-previews-v1").catch(() => null)
+          ? await caches.open("gitone-previews-v2").catch(() => null)
           : null;
         let blob: Blob | null = null;
         if (store && cacheKey) {

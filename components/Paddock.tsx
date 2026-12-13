@@ -10,6 +10,7 @@ import {
 import { DriverLogin, account } from "./DriverLogin";
 import { DriverCard26 } from "./DriverCard26";
 import { Monoposto } from "./Monoposto";
+import {RoutePending} from "./RoutePending";
 import Link from "next/link";
 
 const key = "gitone:garage:v1";
@@ -135,7 +136,7 @@ function Garage({
             <div>
               <Link className="driver-name" href={"/" + card.login}>
                 @{card.login} ↗
-              </Link>
+              <RoutePending login={card.login}/></Link>
               <h2>
                 {card.rtg} <small>RTG</small>
               </h2>
@@ -407,7 +408,7 @@ function Standings({ board }: { board: Board }) {
                   </div>
                 </div>
                 <b>{r.score}</b>
-              </Link>
+              <RoutePending login={r.login}/></Link>
             ))}
           </div>
         </>

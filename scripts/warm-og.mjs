@@ -10,8 +10,8 @@ const REPO = process.cwd();
 const WRANGLER = join(REPO, "node_modules", ".bin", "wrangler");
 const BUCKET = "gitone-pngs-v2";
 const LOCAL = process.env.WARM_PORT ? `http://127.0.0.1:${process.env.WARM_PORT}` : "http://127.0.0.1:3002";
-const STATE = join(REPO, "scripts", ".og-warm-state.json");
-const logins = JSON.parse(readFileSync(join(REPO, "scripts", ".warm-state.json"), "utf8"));
+const STATE = join(REPO, "scripts", ".og-warm-v21.json");
+const logins = JSON.parse(readFileSync(join(REPO, "scripts", ".warm-v12.json"), "utf8"));
 let done = new Set();
 try { done = new Set(JSON.parse(readFileSync(STATE, "utf8"))); } catch {}
 
@@ -34,7 +34,7 @@ for (const login of logins) {
     const dir = mkdtempSync(join(tmpdir(), "ogwarm-"));
     const file = join(dir, "v");
     writeFileSync(file, buf);
-    execFileSync(WRANGLER, ["r2", "object", "put", `${BUCKET}/og:v20:${login.toLowerCase()}`, "--remote", "--file", file, "--content-type", "image/png"], { cwd: REPO, stdio: "ignore" });
+    execFileSync(WRANGLER, ["r2", "object", "put", `${BUCKET}/og:v21:${login.toLowerCase()}`, "--remote", "--file", file, "--content-type", "image/png"], { cwd: REPO, stdio: "ignore" });
     execFileSync("rm", ["-rf", dir]);
     done.add(login);
     writeFileSync(STATE, JSON.stringify([...done].sort()));

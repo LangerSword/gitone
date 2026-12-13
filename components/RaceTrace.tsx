@@ -55,7 +55,7 @@ export function RaceTrace({
             >
               <Monoposto
                 number={card.number}
-                paint={i ? "#78d8ff" : "#ff816d"}
+                paint={i ? "#87d6fa" : "#ff8971"}
               />
             </div>
           </div>

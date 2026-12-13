@@ -62,7 +62,7 @@ export function LoadingScreen({
                 ? "Comparing six sectors of GitHub activity"
                 : "Reading GitHub activity"}
           </span>
-          <button type="button" onClick={() => window.location.assign("/")}>Back to grid ↗</button>
+          <form action="/" method="get"><button type="submit">Back to grid ↗</button></form>
         </div>
       </div>
     </div>
