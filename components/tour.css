@@ -250,18 +250,18 @@ html.tour-open body {
     min-height: 0;
   }
   .tour-art {
-    height: clamp(200px, 34vh, 300px);
-    height: clamp(200px, 34dvh, 300px);
+    height: clamp(140px, 26vh, 250px);
+    height: clamp(140px, 26dvh, 250px);
   }
   .tour-text {
-    padding: 12px 6% 22px;
+    padding: 10px 6% 14px;
   }
   .tour-text h1 {
-    font-size: 32px;
-    margin: 9px 0;
+    font-size: 28px;
+    margin: 6px 0;
   }
   .tour-text p {
-    font-size: 16px;
+    font-size: 15px;
   }
   .tour-plate {
     width: min(38%, 18vh);
@@ -312,6 +312,39 @@ html.tour-open body {
   }
   nav [aria-label="gitone home"] .mono {
     font-size: 15px;
+  }
+}
+/* An in-app browser keeps its toolbar on screen, so the usable height is far
+   under the phone's screen height. Shrink the art and the type by height, not
+   by width, so the card stays whole and nothing needs an inner scroll. */
+@media (max-width: 740px) and (max-height: 700px) {
+  .tour-art {
+    height: clamp(130px, 30vh, 210px);
+    height: clamp(130px, 30dvh, 210px);
+  }
+  .tour-text {
+    padding: 8px 6% 10px;
+  }
+  .tour-text h1 {
+    font-size: 24px;
+    margin: 4px 0;
+  }
+  .tour-text p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .grid-tour header,
+  .grid-tour footer {
+    padding-block: 4px;
+  }
+}
+@media (max-width: 740px) and (max-height: 600px) {
+  .tour-art {
+    height: clamp(100px, 25vh, 160px);
+    height: clamp(100px, 25dvh, 160px);
+  }
+  .tour-text h1 {
+    font-size: 21px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
