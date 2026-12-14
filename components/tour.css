@@ -55,8 +55,10 @@ html.tour-open body {
   border-block: 1px solid #ffffff16;
 }
 .grid-tour footer {
-  position: sticky;
-  bottom: 0;
+  /* flex child, not sticky: a sticky footer over a scroller floats above the
+     copy on a WebView that lays the dialog out differently, and the text
+     shows through underneath it */
+  flex: none;
   /* the in-app browser's home indicator sits on top of the last row */
   padding-bottom: max(6px, env(safe-area-inset-bottom));
 }
@@ -108,7 +110,7 @@ html.tour-open body {
   min-height: 420px;
   /* the scroller: the mobile block below drops min-height so this flex child
      can shrink below its content and the footer stays reachable */
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
@@ -117,7 +119,9 @@ html.tour-open body {
 .tour-art {
   position: relative;
   isolation: isolate;
-  overflow: clip;
+  /* hidden, not clip: the WebView drops a unit or keyword it does not know,
+     and an unclipped fan paints straight over the header bar */
+  overflow: hidden;
   display: grid;
   place-items: center;
   height: 410px;
