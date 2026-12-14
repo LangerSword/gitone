@@ -54,7 +54,7 @@ export default async function VsPage({
   // (walkout → live shootout → chequered flag → settled) is a client reveal.
   return (
     <main
-      className="race-page flex min-h-screen flex-col"
+      className="race-page flex min-h-dvh flex-col"
       style={{ "--livery": duel.challenger.constructor.color } as React.CSSProperties}
     >
       <SiteHeader back backHref={`/${duel.challenger.login}`} backLabel="← BACK TO THE REPORT" />

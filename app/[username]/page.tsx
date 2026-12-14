@@ -113,7 +113,7 @@ export default async function DriverPage({
   };
   const cabinet = mergeAwards(card.awards ?? [], overrideAwards(team?.code ?? null, displayFlag));
   return (
-    <main className="pit flex min-h-screen flex-col" style={{ "--livery": accent } as React.CSSProperties}>
+    <main className="pit flex min-h-dvh flex-col" style={{ "--livery": accent } as React.CSSProperties}>
       <SiteHeader back />
       {(typeof sp.team === "string" || typeof sp.country === "string") && (
         <PersistPrefs
