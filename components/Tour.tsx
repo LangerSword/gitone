@@ -261,6 +261,9 @@ export function Tour() {
       setVisible(true);
       step(0);
       el.scrollTop = 0;
+      // The body lock and the "hide the page behind" rule cannot rely on :has()
+      // in in-app WebViews, so they ride a class instead.
+      document.documentElement.classList.add("tour-open");
       if (!el.open) el.showModal();
     }
     window.addEventListener("g1:tour", open);
@@ -271,7 +274,10 @@ export function Tour() {
     } catch {
       /* manual replay remains available */
     }
-    return () => window.removeEventListener("g1:tour", open);
+    return () => {
+      window.removeEventListener("g1:tour", open);
+      document.documentElement.classList.remove("tour-open");
+    };
   }, []);
   function close() {
     setVisible(false);
@@ -281,6 +287,7 @@ export function Tour() {
       /* storage blocked */
     }
     dialog.current?.close();
+    document.documentElement.classList.remove("tour-open");
   }
   useEffect(() => {
     if (dialog.current) dialog.current.scrollTop = 0;

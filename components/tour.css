@@ -7,10 +7,27 @@
   border: 1px solid #ffffff30;
   width: min(94%, 940px);
   max-width: none;
-  max-height: 94dvh;
+  /* In-app WebViews on X and Instagram keep their own toolbar on screen, and
+     some engines there predate dvh. Fall back to a vh box that leaves room for
+     that toolbar, then to dvh, then to svh (the smallest honest viewport). */
+  max-height: calc(100vh - 32px);
+  max-height: 92dvh;
+  max-height: 92svh;
   overscroll-behavior: contain;
   border-radius: 3px 32px 3px 3px;
   box-shadow: 0 30px 80px #0009;
+}
+/* Header and footer stay put; the middle scrolls. Without this the dialog is
+   one tall fixed box, so on a short visible viewport the buttons land off
+   screen and nothing can scroll to them. */
+.grid-tour {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.grid-tour > header,
+.grid-tour > footer {
+  flex: none;
 }
 .grid-tour::backdrop,
 .grid-menu::backdrop {
@@ -18,6 +35,12 @@
   backdrop-filter: blur(12px);
 }
 body:has(.grid-tour[open], .grid-menu[open]) {
+  overflow: hidden;
+}
+/* :has() is missing in older in-app WebViews, so the class the tour sets is
+   the load-bearing lock; the :has rule above is the no-JS extra. */
+html.tour-open,
+html.tour-open body {
   overflow: hidden;
 }
 .grid-tour header,
@@ -34,6 +57,8 @@ body:has(.grid-tour[open], .grid-menu[open]) {
 .grid-tour footer {
   position: sticky;
   bottom: 0;
+  /* the in-app browser's home indicator sits on top of the last row */
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
 }
 .grid-tour header b {
   font: italic 900 20px var(--font-display);
@@ -81,6 +106,12 @@ body:has(.grid-tour[open], .grid-menu[open]) {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   min-height: 420px;
+  /* the scroller: the mobile block below drops min-height so this flex child
+     can shrink below its content and the footer stays reachable */
+  flex: 0 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   background: radial-gradient(ellipse at 24% 50%, #393837, transparent 60%);
 }
 .tour-art {
@@ -213,6 +244,7 @@ body:has(.grid-tour[open], .grid-menu[open]) {
     min-height: 0;
   }
   .tour-art {
+    height: clamp(200px, 34vh, 300px);
     height: clamp(200px, 34dvh, 300px);
   }
   .tour-text {
@@ -226,12 +258,14 @@ body:has(.grid-tour[open], .grid-menu[open]) {
     font-size: 16px;
   }
   .tour-plate {
+    width: min(38%, 18vh);
     width: min(38%, 18dvh);
   }
   .tour-radar {
     transform: scale(0.78);
   }
   .tour-cars .monoposto {
+    max-height: 6.5vh;
     max-height: 6.5dvh;
   }
   .tour-cars .monoposto:only-of-type {
@@ -320,6 +354,9 @@ body:has(.grid-tour[open], .grid-menu[open]) {
 }
 
 body:has(.grid-tour[open]) > main {
+  display: none !important;
+}
+html.tour-open body > main {
   display: none !important;
 }
 .tour-plate:not(:last-child):has(~ .tour-plate) [data-zone="stats"] {
