@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Monoposto } from "./Monoposto";
@@ -252,58 +252,78 @@ function Scene({ scene }: { scene: (typeof chapters)[number][0] }) {
   );
 }
 export function Tour() {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const [n, step] = useState(0);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = dialog.current!;
-    function open() {
-      setVisible(true);
-      step(0);
-      el.scrollTop = 0;
-      // The body lock and the "hide the page behind" rule cannot rely on :has()
-      // in in-app WebViews, so they ride a class instead.
-      document.documentElement.classList.add("tour-open");
-      if (!el.open) el.showModal();
-    }
-    window.addEventListener("g1:tour", open);
-    try {
-      if (location.pathname === "/" && !localStorage.getItem(version)) {
-        open();
-      }
-    } catch {
-      /* manual replay remains available */
-    }
-    return () => {
-      window.removeEventListener("g1:tour", open);
-      document.documentElement.classList.remove("tour-open");
-    };
-  }, []);
-  function close() {
-    setVisible(false);
+  const [open, setOpen] = useState(false);
+
+  const close = useCallback(() => {
+    setOpen(false);
     try {
       localStorage.setItem(version, "1");
     } catch {
       /* storage blocked */
     }
-    dialog.current?.close();
     document.documentElement.classList.remove("tour-open");
-  }
+  }, []);
+
   useEffect(() => {
-    if (dialog.current) dialog.current.scrollTop = 0;
+    function show() {
+      step(0);
+      setOpen(true);
+      // The body lock and the "hide the page behind" rule cannot rely on :has()
+      // in in-app WebViews, so they ride a class instead.
+      document.documentElement.classList.add("tour-open");
+    }
+    window.addEventListener("g1:tour", show);
+    try {
+      if (location.pathname === "/" && !localStorage.getItem(version)) {
+        show();
+      }
+    } catch {
+      /* manual replay remains available */
+    }
+    return () => {
+      window.removeEventListener("g1:tour", show);
+      document.documentElement.classList.remove("tour-open");
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.focus();
+    function key(e: KeyboardEvent) {
+      if (e.key === "Escape") close();
+      if (e.key === "ArrowRight") step((v) => Math.min(v + 1, chapters.length - 1));
+      if (e.key === "ArrowLeft") step((v) => Math.max(0, v - 1));
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open, close]);
+
+  useEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
   }, [n]);
+
   const [scene, title, label, body] = chapters[n];
-  return (
-    <dialog
-      ref={dialog}
-      className="grid-tour"
-      aria-labelledby="tour-title"
-      onCancel={(event) => {if(event.target===event.currentTarget)close()}}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowRight") step(Math.min(n + 1, chapters.length - 1));
-        if (e.key === "ArrowLeft") step(Math.max(0, n - 1));
+  if (!open) return null;
+  // A plain fixed overlay, not <dialog>. The native dialog depends on the top
+  // layer and showModal(); in the X and Instagram WebViews it painted behind
+  // the page and lost its own background. A positioned div cannot do that.
+  return createPortal(
+    <div
+      className="tour-scrim"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
       }}
     >
+      <div
+        ref={panel}
+        className="grid-tour"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="tour-title"
+        tabIndex={-1}
+      >
       <header>
         <b>GITONE</b>
         <span>
@@ -313,10 +333,10 @@ export function Tour() {
         <button onClick={close}>Skip tour ↗</button>
       </header>
       <div className="tour-wrap" key={n}>
-        <div className="tour-art">{visible && <Scene scene={scene} />}</div>
+        <div className="tour-art"><Scene scene={scene} /></div>
         <div className="tour-text" aria-live="polite">
           <small>{label}</small>
-          {visible && <h1 id="tour-title">{title}</h1>}
+          <h1 id="tour-title">{title}</h1>
           <p>{body}</p>
         </div>
       </div>
@@ -339,7 +359,9 @@ export function Tour() {
               : "Take a tour"}
         </button>
       </footer>
-    </dialog>
+      </div>
+    </div>,
+    document.body,
   );
 }
 export function GridMenu() {
