@@ -10,26 +10,20 @@
   /* In-app WebViews on X and Instagram keep their own toolbar on screen, and
      some engines there predate dvh. Fall back to a vh box that leaves room for
      that toolbar, then to dvh, then to svh (the smallest honest viewport). */
-  max-height: calc(100vh - 32px);
-  max-height: 92dvh;
-  max-height: 92svh;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  /* one plain scroller: a flex column plus a nested scroller misbehaves in
+     in-app WebViews, and the dialog is the thing that scrolls if it must */
+  overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 3px 32px 3px 3px;
   box-shadow: 0 30px 80px #0009;
 }
-/* Header and footer stay put; the middle scrolls. Scoped to phones: on a wide
-   screen the dialog sizes to its content and the flex column reflows the
-   grid instead of fitting it, which throws the cards out of the frame. */
-@media (max-width: 740px) {
-  .grid-tour {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .grid-tour > header,
-  .grid-tour > footer {
-    flex: none;
-  }
+/* Header and footer stay at the ends of the dialog; nothing is pinned and
+   nothing is nested inside a second scroller. */
+.grid-tour > header,
+.grid-tour > footer {
+  flex: none;
 }
 .grid-tour::backdrop,
 .grid-menu::backdrop {
@@ -110,12 +104,6 @@ html.tour-open body {
   grid-template-columns: 1fr 1fr;
   align-items: center;
   min-height: 420px;
-  /* the scroller: the mobile block below drops min-height so this flex child
-     can shrink below its content and the footer stays reachable */
-  flex: 1 1 auto;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
   background: radial-gradient(ellipse at 24% 50%, #393837, transparent 60%);
 }
 .tour-art {
@@ -348,7 +336,6 @@ html.tour-open body {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .grid-tour[open],
   .tour-text {
     animation: unveil 0.38s ease-out both;
   }
@@ -367,9 +354,10 @@ html.tour-open body {
   .tour-cars .monoposto:nth-child(3) {
     animation-delay: 0.28s;
   }
+  /* translate only: an opacity-from-zero keyframe that never runs in a
+     throttled WebView leaves the copy invisible */
   @keyframes unveil {
     from {
-      opacity: 0;
       translate: 0 10px;
     }
   }
