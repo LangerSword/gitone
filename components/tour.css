@@ -17,17 +17,19 @@
   border-radius: 3px 32px 3px 3px;
   box-shadow: 0 30px 80px #0009;
 }
-/* Header and footer stay put; the middle scrolls. Without this the dialog is
-   one tall fixed box, so on a short visible viewport the buttons land off
-   screen and nothing can scroll to them. */
-.grid-tour {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.grid-tour > header,
-.grid-tour > footer {
-  flex: none;
+/* Header and footer stay put; the middle scrolls. Scoped to phones: on a wide
+   screen the dialog sizes to its content and the flex column reflows the
+   grid instead of fitting it, which throws the cards out of the frame. */
+@media (max-width: 740px) {
+  .grid-tour {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .grid-tour > header,
+  .grid-tour > footer {
+    flex: none;
+  }
 }
 .grid-tour::backdrop,
 .grid-menu::backdrop {
