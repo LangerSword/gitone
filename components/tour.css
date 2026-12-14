@@ -165,7 +165,9 @@ html.tour-open body {
 .tour-plate:nth-last-child(3) {
   transform: translateX(-48%) rotate(-12deg) scale(0.82);
 }
-.tour-plate:nth-last-child(2):has(+ .tour-plate) {
+/* plain structural selectors: :has() is missing in older Android WebViews,
+   and without it the whole fan collapsed into one stack in the tour */
+.tour-plate:nth-last-child(2) {
   transform: translateX(48%) rotate(12deg) scale(0.82);
 }
 .tour-cards .night-course,
@@ -380,9 +382,9 @@ html.tour-open body {
   .tour-text {
     animation: unveil 0.38s ease-out both;
   }
-  .tour-plate {
-    animation: deal-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
+  /* no entrance animation on the plates: a WebView that throttles the
+     keyframe leaves them mid-flight, which is exactly the tilted, half-faded
+     mess the fan showed in the X browser */
   .tour-week i {
     animation: stretch 0.72s ease-out both;
   }
@@ -427,7 +429,7 @@ body:has(.grid-tour[open]) > main {
 html.tour-open body > main {
   display: none !important;
 }
-.tour-plate:not(:last-child):has(~ .tour-plate) [data-zone="stats"] {
+.tour-plate:not(:last-child) [data-zone="stats"] {
   display: none !important;
 }
 .tour-plate [data-zone="stats"] {
