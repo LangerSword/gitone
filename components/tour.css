@@ -233,6 +233,35 @@ html.tour-open body {
   color: #fff;
 }
 @media (max-width: 740px) {
+  /* Phone: a full-bleed sheet pinned to the viewport edges. Every height
+     trick (max-height, dvh, flex) is a place an in-app WebView can disagree
+     with the browser; top:0 + bottom:0 needs none of them, so the card is
+     always exactly as tall as what you can see, and its own content scrolls
+     inside it if the visible area is short. */
+  .grid-tour {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    height: auto;
+    border-radius: 0;
+    border-inline: 0;
+    /* header / flexible middle / footer: the footer anchors to the bottom of
+       the sheet instead of stopping halfway with dead space under it */
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    overflow: hidden;
+  }
+  .grid-tour > .tour-wrap {
+    min-height: 0;
+    overflow-y: auto;
+    align-content: center;
+  }
   .tour-wrap {
     grid-template-columns: 100%;
     min-height: 0;
@@ -247,6 +276,9 @@ html.tour-open body {
   .tour-text h1 {
     font-size: 28px;
     margin: 6px 0;
+    /* the display face tracks tight enough that words run together at this
+       size; buy back the space between them, not inside them */
+    word-spacing: 0.14em;
   }
   .tour-text p {
     font-size: 15px;
