@@ -1,3 +1,15 @@
+.tour-scrim {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 90;
+  display: flex;
+  background: #080a0cf2;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
 .grid-tour,
 .grid-menu {
   margin: auto;
@@ -232,27 +244,24 @@ html.tour-open body {
 .open-grid:hover {
   color: #fff;
 }
+/* Phone: the overlay owns the viewport and the panel fills it. A flex child
+   with height 100% needs no max-height, no dvh and no dialog top layer, so
+   nothing in the in-app browser can shrink or hide it. */
 @media (max-width: 740px) {
-  /* Phone: a full-bleed sheet pinned to the viewport edges. Every height
-     trick (max-height, dvh, flex) is a place an in-app WebView can disagree
-     with the browser; top:0 + bottom:0 needs none of them, so the card is
-     always exactly as tall as what you can see, and its own content scrolls
-     inside it if the visible area is short. */
+  .tour-scrim {
+    background: #141619;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .grid-tour {
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    inset: 0;
-    margin: 0;
     width: 100%;
     max-width: none;
+    height: 100%;
     max-height: none;
-    height: auto;
+    margin: 0;
+    border: 0;
     border-radius: 0;
-    border-inline: 0;
-    /* header / flexible middle / footer: the footer anchors to the bottom of
-       the sheet instead of stopping halfway with dead space under it */
+    /* header / flexible middle / footer: the footer anchors to the bottom */
     display: grid;
     grid-template-rows: auto 1fr auto;
     overflow: hidden;
