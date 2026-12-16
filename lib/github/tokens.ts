@@ -74,7 +74,7 @@ export function recordTokenHealth(idx: number, headers: Headers): void {
     .catch((e) => console.error("[tokens] health write failed:", (e as Error).message));
 }
 
-export function benchToken(idx: number, headers: Headers): void {
+export async function benchToken(idx: number, headers: Headers): Promise<void> {
   if (!redis) return;
   const nowSec = Math.floor(Date.now() / 1000);
   const retryAfter = Number(headers.get("retry-after") ?? NaN);
@@ -84,13 +84,17 @@ export function benchToken(idx: number, headers: Headers): void {
     Number.isFinite(reset) ? reset : 0,
     nowSec + BENCH_FALLBACK_SECONDS,
   );
-  redis
+  await redis
     .set(keyFor(idx), JSON.stringify({ remaining: 0, reset: until } satisfies TokenHealth), "EX", HEALTH_TTL_SECONDS)
     .catch((e) => console.error("[tokens] bench write failed:", (e as Error).message));
 }
 
-export async function pickFailover(excludeIdx: number, pool = tokenPool()): Promise<PoolToken | null> {
-  const candidates = pool.filter((t) => t.idx !== excludeIdx);
+export async function pickFailover(
+  exclude: number | ReadonlySet<number>,
+  pool = tokenPool(),
+): Promise<PoolToken | null> {
+  const excluded = typeof exclude === "number" ? new Set([exclude]) : exclude;
+  const candidates = pool.filter((t) => !excluded.has(t.idx));
   if (!candidates.length) return null;
   const client = redis;
   if (!client) return candidates[0];
@@ -102,8 +106,14 @@ export async function pickFailover(excludeIdx: number, pool = tokenPool()): Prom
     for (let i = 0; i < candidates.length; i++) {
       let remaining = Infinity; // no data → assume healthy
       if (raws[i]) {
-        const h = JSON.parse(raws[i] as string) as TokenHealth;
-        remaining = nowSec >= h.reset ? Infinity : h.remaining; // past reset → refilled
+        try {
+          const h = JSON.parse(raws[i] as string) as TokenHealth;
+          if (typeof h?.remaining === "number" && typeof h?.reset === "number") {
+            remaining = nowSec >= h.reset ? Infinity : h.remaining; // past reset → refilled
+          }
+        } catch {
+          // ignore malformed health entry; treat candidate as unknown
+        }
       }
       if (remaining < BENCH_REMAINING) continue; // benched
       if (remaining > bestRemaining) {
