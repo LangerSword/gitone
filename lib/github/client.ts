@@ -165,26 +165,29 @@ async function gql<T>(
       clearTimeout(timer);
     }
 
-    recordTokenHealth(tok.idx, res.headers); // fire-and-forget, never blocks
-
     if (res.status === 401) return fail("config", "GitHub token is invalid or expired.");
     if (res.status === 403 || res.status === 429) {
-      benchToken(tok.idx, res.headers);
+      await benchToken(tok.idx, res.headers);
       return fail("ratelimit", "GitHub rate limit hit. Try again shortly.");
     }
     if (res.status >= 500) {
+      recordTokenHealth(tok.idx, res.headers);
       if (attempt < retries) {
         await delay();
         continue;
       }
       return fail("network", `GitHub is unavailable (${res.status}).`, true);
     }
-    if (!res.ok) return fail("network", `GitHub returned an error (${res.status}).`);
+    if (!res.ok) {
+      recordTokenHealth(tok.idx, res.headers);
+      return fail("network", `GitHub returned an error (${res.status}).`);
+    }
 
     let body: { data?: { user: T | null }; errors?: { type?: string; message?: string }[] };
     try {
       body = await res.json();
     } catch {
+      recordTokenHealth(tok.idx, res.headers);
       if (attempt < retries) {
         await delay();
         continue;
@@ -193,9 +196,10 @@ async function gql<T>(
     }
 
     if (body.errors?.some((e) => e.type === "RATE_LIMITED" || e.type === "RATE_LIMIT")) {
-      benchToken(tok.idx, res.headers);
+      await benchToken(tok.idx, res.headers);
       return fail("ratelimit", "GitHub rate limit hit. Try again shortly.");
     }
+    recordTokenHealth(tok.idx, res.headers); // fire-and-forget, only on non-rate-limited responses
     if (body.errors?.length && !body.data?.user) {
       if (body.errors.every((e) => e.type === "NOT_FOUND")) return { user: null };
       if (body.errors.some((e) => e.type === "RESOURCE_LIMITS_EXCEEDED"))
@@ -487,9 +491,51 @@ export const yearTotal = (y: YearBreakdown) =>
 // Every year's contribution breakdown — the substrate for the lifetime total.
 // Each batch is best-effort: a year that fails after its retry is OMITTED
 // (not zeroed), so "quiet year" stays distinguishable from "unknown year".
+interface TokenCursor {
+  current: PoolToken;
+  readonly pool: PoolToken[];
+  readonly tried: Set<number>;
+  switching: Promise<PoolToken | null> | null;
+}
+
+async function advanceToken(cursor: TokenCursor, failedIdx: number): Promise<boolean> {
+  cursor.tried.add(failedIdx);
+  if (cursor.current.idx !== failedIdx) return true;
+  if (!cursor.switching) {
+    cursor.switching = (async () => {
+      if (cursor.pool.length <= cursor.tried.size) return null;
+      const fallback = await pickFailover(cursor.tried, cursor.pool);
+      if (fallback) {
+        cursor.tried.add(fallback.idx);
+        cursor.current = fallback;
+      }
+      return fallback;
+    })().finally(() => {
+      cursor.switching = null;
+    });
+  }
+  const next = await cursor.switching;
+  return next !== null || cursor.current.idx !== failedIdx;
+}
+
+async function withRateLimitFailover<T>(
+  cursor: TokenCursor,
+  run: (t: PoolToken) => Promise<T>,
+): Promise<T> {
+  while (true) {
+    const active = cursor.current;
+    try {
+      return await run(active);
+    } catch (e) {
+      if ((e as GithubError).type !== "ratelimit") throw e;
+      if (!(await advanceToken(cursor, active.idx))) throw e;
+    }
+  }
+}
+
 async function fetchYears(
   login: string,
-  tok: PoolToken,
+  cursor: TokenCursor,
   createdYear: number,
   currentYear: number,
   nowIso: string,
@@ -498,11 +544,13 @@ async function fetchYears(
   for (let y = Math.max(createdYear, GITHUB_EPOCH_YEAR); y <= currentYear; y++) wanted.push(y);
 
   const yearRows = async (batch: number[]): Promise<YearBreakdown[]> => {
-    const { user } = await gql<Record<string, YearContrib | null>>(
-      lifetimeQuery(batch, currentYear, nowIso),
-      login,
-      tok,
-      0, // the year-by-year fallback below is safer than a blind retry
+    const { user } = await withRateLimitFailover(cursor, (t) =>
+      gql<Record<string, YearContrib | null>>(
+        lifetimeQuery(batch, currentYear, nowIso),
+        login,
+        t,
+        0, // the year-by-year fallback below is safer than a blind retry
+      ),
     );
     if (!user) return [];
     const rows: YearBreakdown[] = [];
@@ -521,7 +569,11 @@ async function fetchYears(
         // GitHub drops over-budget years from the aliased batch — and may
         // drop the single-year retry too. Rebuild from windows rather than
         // shipping a card that quietly pretends the year never happened.
-        rows.push(await fetchYearWindow(login, tok, y, currentYear, nowIso));
+        rows.push(
+          await withRateLimitFailover(cursor, (t) =>
+            fetchYearWindow(login, t, y, currentYear, nowIso),
+          ),
+        );
       }
     }
     return rows;
@@ -531,7 +583,11 @@ async function fetchYears(
     chunk(wanted, LIFETIME_BATCH).map(async (batch) => {
       try {
         return await yearRows(batch);
-      } catch {
+      } catch (e) {
+        const err = e as GithubError;
+        // Only resource/transient batch failures warrant single-year and
+        // windowed fallback — never amplify rate-limit or auth errors.
+        if (err.type !== "resource" && !err.fallbackable) throw e;
         // Aliased years pool their resource cost, so one hyperactive year
         // sinks its whole batch — retry each year alone and rebuild only
         // the truly over-budget ones from windows.
@@ -539,8 +595,14 @@ async function fetchYears(
         for (const y of batch) {
           try {
             singles.push(...(await yearRows([y])));
-          } catch {
-            singles.push(await fetchYearWindow(login, tok, y, currentYear, nowIso));
+          } catch (singleErr) {
+            const se = singleErr as GithubError;
+            if (se.type !== "resource" && !se.fallbackable) throw singleErr;
+            singles.push(
+              await withRateLimitFailover(cursor, (t) =>
+                fetchYearWindow(login, t, y, currentYear, nowIso),
+              ),
+            );
           }
         }
         return singles;
@@ -557,7 +619,13 @@ export async function fetchProfile(username: string, now = new Date()): Promise<
   const pool = tokenPool();
   if (!pool.length) return fail("config", "Server is missing a GitHub token.");
 
-  let tok = pickToken(login, pool) as PoolToken;
+  const initial = pickToken(login, pool) as PoolToken;
+  const cursor: TokenCursor = {
+    current: initial,
+    pool,
+    tried: new Set([initial.idx]),
+    switching: null,
+  };
 
   const fetchUser = async (t: PoolToken): Promise<UserNode | null> => {
     try {
@@ -572,24 +640,13 @@ export async function fetchProfile(username: string, now = new Date()): Promise<
     }
   };
 
-  let user: UserNode | null;
-  try {
-    user = await fetchUser(tok);
-  } catch (e) {
-    // Only a rate limit is cured by another token — retry once on the
-    // healthiest token, if the pool has one.
-    if ((e as GithubError).type !== "ratelimit" || pool.length < 2) throw e;
-    const fallback = await pickFailover(tok.idx, pool);
-    if (!fallback) throw e; // every other token is benched too
-    tok = fallback;
-    user = await fetchUser(tok);
-  }
+  const user = await withRateLimitFailover(cursor, fetchUser);
   if (!user) return fail("notfound", "No GitHub user by that name.");
 
   const createdYear = new Date(user.createdAt).getUTCFullYear();
   const years = await fetchYears(
     login,
-    tok,
+    cursor,
     createdYear,
     now.getUTCFullYear(),
     now.toISOString(),
