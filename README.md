@@ -1,6 +1,6 @@
 # gitone
 
-your github, rated like f1.
+your github, rated like f1 driver cards.
 
 gitone turns a public github profile into a driver card. exp, rac, awa and pac
 come from real commits, prs and reviews. no survey, no self-reporting. the card
