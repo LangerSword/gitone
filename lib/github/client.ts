@@ -119,7 +119,7 @@ interface UserNode {
       };
     }[];
     contributionCalendar: {
-      weeks: { contributionDays: { contributionCount: number }[] }[];
+      weeks: { contributionDays: { date?: string; contributionCount: number }[] }[];
     };
   };
 }
@@ -279,7 +279,7 @@ function recentWindowQuery(fromIso: string, toIso: string): string {
             contributions { totalCount }
             repository { nameWithOwner isFork isPrivate primaryLanguage { name } }
           }
-          contributionCalendar { weeks { contributionDays { contributionCount } } }
+          contributionCalendar { weeks { contributionDays { date contributionCount } } }
         }
       }
     }`;
@@ -297,6 +297,42 @@ function emptyRecent(): RecentNode {
   };
 }
 
+function mergeCalendarWeeks(
+  parts: RecentNode[],
+): RecentNode["contributionCalendar"]["weeks"] {
+  const datedDays = new Map<string, number>();
+  const undatedWeeks: RecentNode["contributionCalendar"]["weeks"] = [];
+  for (const p of parts) {
+    for (const w of p.contributionCalendar.weeks) {
+      const hasDates = w.contributionDays.length > 0 && w.contributionDays.every((d) => typeof d.date === "string" && d.date.length > 0);
+      if (!hasDates) {
+        undatedWeeks.push(w);
+        continue;
+      }
+      for (const d of w.contributionDays) {
+        const key = d.date as string;
+        const prev = datedDays.get(key) ?? 0;
+        if (d.contributionCount > prev || !datedDays.has(key)) {
+          datedDays.set(key, Math.max(prev, d.contributionCount));
+        }
+      }
+    }
+  }
+  if (datedDays.size === 0) return undatedWeeks;
+  const sortedDates = [...datedDays.keys()].sort();
+  const merged: RecentNode["contributionCalendar"]["weeks"] = [];
+  let current: { date: string; contributionCount: number }[] = [];
+  for (const date of sortedDates) {
+    if (current.length > 0 && new Date(`${date}T00:00:00Z`).getUTCDay() === 0) {
+      merged.push({ contributionDays: current });
+      current = [];
+    }
+    current.push({ date, contributionCount: datedDays.get(date)! });
+  }
+  if (current.length > 0) merged.push({ contributionDays: current });
+  return [...merged, ...undatedWeeks];
+}
+
 function combineRecent(parts: RecentNode[]): RecentNode {
   const out = emptyRecent();
   const byRepo = new Map<
@@ -309,7 +345,6 @@ function combineRecent(parts: RecentNode[]): RecentNode {
     out.totalPullRequestReviewContributions += p.totalPullRequestReviewContributions;
     out.totalIssueContributions += p.totalIssueContributions;
     out.restrictedContributionsCount += p.restrictedContributionsCount;
-    out.contributionCalendar.weeks.push(...p.contributionCalendar.weeks);
     for (const c of p.commitContributionsByRepository ?? []) {
       const seen = byRepo.get(c.repository.nameWithOwner);
       if (seen) seen.contributions.totalCount += c.contributions.totalCount;
@@ -320,6 +355,7 @@ function combineRecent(parts: RecentNode[]): RecentNode {
         });
     }
   }
+  out.contributionCalendar.weeks = mergeCalendarWeeks(parts);
   out.commitContributionsByRepository = [...byRepo.values()];
   return out;
 }
@@ -343,10 +379,10 @@ async function fetchRecentWindow(
     // Resource, 5xx or timeout on a wide window all mean one request has too
     // much work. Halve and retry; zero the slice only at the floor.
     if (err.type !== "resource" && !err.fallbackable) throw e;
-    if (splitsLeft === 0) return emptyRecent(); // over budget at the floor — zeros beat no card
-    const mid = new Date((from.getTime() + to.getTime()) / 2);
-    const left = await fetchRecentWindow(login, tok, from, mid, splitsLeft - 1);
-    const right = await fetchRecentWindow(login, tok, new Date(mid.getTime() + 1), to, splitsLeft - 1);
+    if (splitsLeft === 0 || to.getTime() - from.getTime() < 2) return emptyRecent(); // over budget at the floor — zeros beat no card
+    const midMs = Math.floor((from.getTime() + to.getTime()) / 2);
+    const left = await fetchRecentWindow(login, tok, from, new Date(midMs), splitsLeft - 1);
+    const right = await fetchRecentWindow(login, tok, new Date(midMs + 1), to, splitsLeft - 1);
     return combineRecent([left, right]);
   }
 }
@@ -430,10 +466,11 @@ async function fetchYearWindow(
   nowIso: string,
 ): Promise<YearBreakdown> {
   const startMs = Date.UTC(year, 0, 1);
-  const endMs = Date.parse(
-    year === currentYear ? nowIso : `${year}-12-31T23:59:59Z`,
+  const endMs = Math.max(
+    startMs,
+    Date.parse(year === currentYear ? nowIso : `${year}-12-31T23:59:59Z`),
   );
-  const quarterMs = (endMs - startMs) / 4;
+  const spanMs = endMs - startMs;
 
   const fetchSlice = async (
     from: Date,
@@ -451,11 +488,11 @@ async function fetchYearWindow(
     } catch (e) {
       const err = e as GithubError;
       if (err.type !== "resource" && !err.fallbackable) throw e;
-      if (splitsLeft === 0) return emptyYearContrib();
-      const mid = new Date((from.getTime() + to.getTime()) / 2);
-      const left = await fetchSlice(from, mid, splitsLeft - 1);
+      if (splitsLeft === 0 || to.getTime() - from.getTime() < 2) return emptyYearContrib();
+      const midMs = Math.floor((from.getTime() + to.getTime()) / 2);
+      const left = await fetchSlice(from, new Date(midMs), splitsLeft - 1);
       const right = await fetchSlice(
-        new Date(mid.getTime() + 1),
+        new Date(midMs + 1),
         to,
         splitsLeft - 1,
       );
@@ -464,10 +501,15 @@ async function fetchYearWindow(
   };
 
   let total = emptyYearContrib();
-  for (let i = 0; i < 4; i++) {
-    const from = new Date(startMs + i * quarterMs + (i ? 1 : 0));
-    const to = new Date(startMs + (i + 1) * quarterMs);
-    total = addYearContrib(total, await fetchSlice(from, to, 1));
+  if (spanMs < 4) {
+    total = await fetchSlice(new Date(startMs), new Date(endMs), 0);
+  } else {
+    for (let i = 0; i < 4; i++) {
+      const fromMs = startMs + Math.floor((spanMs * i) / 4) + (i ? 1 : 0);
+      const toMs = startMs + Math.floor((spanMs * (i + 1)) / 4);
+      if (fromMs > toMs) continue;
+      total = addYearContrib(total, await fetchSlice(new Date(fromMs), new Date(toMs), 1));
+    }
   }
   return {
     year,

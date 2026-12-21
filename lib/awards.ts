@@ -165,14 +165,13 @@ function worldTitles(card: Card): AwardInstance[] {
 
   const scored = years.map((y) => ({ y, score: yearScore(y) }));
   const mid = median(scored.map((s) => s.score));
-  if (mid <= 0) return [];
 
   const qualifying = scored
     .filter(
       (s) =>
         rawTotal(s.y) >= WDC_MIN_RAW &&
         s.score >= WDC_FLOOR &&
-        (s.score >= WDC_RATIO * mid || s.score >= WDC_ELITE),
+        ((mid > 0 && s.score >= WDC_RATIO * mid) || s.score >= WDC_ELITE),
     )
     .sort((a, b) => b.score - a.score);
   const elite = card.finish === "champion" || card.finish === "founder";
@@ -185,9 +184,11 @@ function worldTitles(card: Card): AwardInstance[] {
     .slice(0, Math.min(eliteCap, rtgCap))
     .sort((a, b) => a.y.year - b.y.year)
     .map(({ y, score }) => {
-      const ratio = score / mid;
+      const ratio = mid > 0 ? score / mid : null;
       const lead =
-        ratio >= WDC_RATIO ? `${ratio.toFixed(1)}× the career-median season` : "An elite season";
+        ratio !== null && ratio >= WDC_RATIO
+          ? `${ratio.toFixed(1)}× the career-median season`
+          : "An elite season";
       return {
         key: "wdc" as const,
         year: y.year,
