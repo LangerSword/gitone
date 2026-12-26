@@ -7,7 +7,9 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 verify-shots/
+# warm state is runtime data and lives outside the repo (see scripts/state-dir.mjs)
 scripts/.warm-state.json
+scripts/.og-warm-state.json
 scripts/.warm-v*.json
 scripts/.og-warm-v*.json
 .open-next/
