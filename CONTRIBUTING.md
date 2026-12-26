@@ -15,6 +15,15 @@ npm run dev
 The dev server runs on `http://localhost:3001`. If `NODE_ENV=production` is set in your shell,
 `npm install` prunes dev dependencies — always pass `--include=dev`.
 
+## Warm state
+
+`scripts/warm.mjs` and `scripts/warm-og.mjs` record which profiles they have
+rendered. That is runtime data, not source, so it lives outside the checkout:
+`$XDG_STATE_HOME/gitone` by default (i.e. `~/.local/state/gitone`), overridden
+with `GITONE_STATE_DIR` for CI or multiple checkouts. A legacy
+`scripts/.warm-state.json` / `scripts/.og-warm-state.json` is migrated once on
+first run; both names are ignored and untracked.
+
 ## Before opening a PR
 
 Run all three, in order:
