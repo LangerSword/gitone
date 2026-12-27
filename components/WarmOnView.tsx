@@ -81,9 +81,15 @@ export function WarmOnView({
           kind === "card"
             ? `kind=card&login=${encodeURIComponent(login ?? "")}${variant}`
             : `kind=teaser&a=${encodeURIComponent(a ?? "")}&b=${encodeURIComponent(b ?? "")}`;
+        // The write endpoint requires a short-lived token scoped to this exact
+        // key, so mint one here; the token endpoint is public by design (warm
+        // is anonymous) and expires in a minute.
+        const tokenRes = await fetch(`/api/cache-image-token?${qs}`, { cache: "no-store" });
+        if (!tokenRes.ok) throw new Error(`token ${tokenRes.status}`);
+        const { token } = (await tokenRes.json()) as { token: string };
         await fetch(`/api/cache-image?${qs}`, {
           method: "POST",
-          headers: { "Content-Type": "image/png" },
+          headers: { "Content-Type": "image/png", Authorization: `Bearer ${token}` },
           body: blob,
         });
       } catch (e) {
