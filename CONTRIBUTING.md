@@ -15,6 +15,15 @@ npm run dev
 The dev server runs on `http://localhost:3001`. If `NODE_ENV=production` is set in your shell,
 `npm install` prunes dev dependencies — always pass `--include=dev`.
 
+## Warm writes
+
+Client warm writes are signed: `GET /api/cache-image-token` mints a 60s HMAC
+token bound to one cache key, and `POST /api/cache-image` rejects anything
+without it (401), that isn't a correctly sized PNG for the kind (400), or that
+exceeds the write budget (429 — 30/min per IP, 300/min per isolate by default).
+Set `GITONE_WARM_SECRET` (32+ chars) in `.env` locally and as a Worker secret in
+production; without it the token endpoint returns 503.
+
 ## Before opening a PR
 
 Run all three, in order:

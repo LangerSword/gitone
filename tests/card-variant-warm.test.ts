@@ -1,5 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { randomBytes } from "node:crypto";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
 import { canWarmQueryVariant } from "../lib/prefs";
+import { warmKey } from "@/lib/og/warmKey";
+import { issueWarmToken } from "@/lib/og/warmTokens";
+
+process.env.GITONE_WARM_SECRET ??= "test-secret-0123456789abcdef0123456789";
 
 const m = vi.hoisted(() => {
   const store = {
@@ -31,13 +37,33 @@ async function readKey(query: string): Promise<string | null> {
   return res.headers.get("x-test-read-key");
 }
 
+let cardPng: Buffer;
+
+beforeAll(async () => {
+  const data = randomBytes(640 * 972 * 3);
+  cardPng = await sharp(data, { raw: { width: 640, height: 972, channels: 3 } }).png().toBuffer();
+});
+
 async function writeKey(query: string): Promise<string | undefined> {
   const { POST } = await import("../app/api/cache-image/route");
   m.store.put.mockClear();
+  const url = new URL(`http://localhost/api/cache-image?${query}`);
+  const get = (name: string) => url.searchParams.get(name) ?? "";
+  const key = warmKey({
+    kind: get("kind"),
+    login: get("login") || null,
+    a: get("a") || null,
+    b: get("b") || null,
+    country: get("country") || null,
+    team: get("team") || null,
+  });
+  if (!key) throw new Error(`unsupported warm query: ${query}`);
+  const token = issueWarmToken(get("kind") as "card" | "teaser", key);
   const res = await POST(
     new Request(`http://localhost/api/cache-image?${query}`, {
       method: "POST",
-      body: new Uint8Array(300_000).buffer,
+      headers: { authorization: `Bearer ${token}`, "x-forwarded-for": "203.0.113.77" },
+      body: new Blob([new Uint8Array(cardPng)]),
     }),
   );
   expect(res.status).toBe(201);
