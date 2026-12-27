@@ -65,7 +65,7 @@ export async function cachedPng(
   key: string,
   render: () => Promise<Response>,
   headers: Record<string, string> = PNG_HEADERS,
-  onMiss?: () => Promise<Response>,
+  onMiss?: () => Promise<Response | null>,
 ): Promise<Response> {
   const cache = edgeCache();
   const url = cacheUrl(key);
@@ -103,14 +103,15 @@ export async function cachedPng(
   if (!store) return render();
 
   // Cold miss. A full Satori composite costs ~2s of CPU, which the Workers
-  // free plan's 10ms budget kills outright (Cloudflare 1102 -> 503). Never
-  // render on the request path: a missing PNG is simply absent. No fake
-  // fallback image is served, and no failure response is ever cached.
+  // free plan's 10ms budget kills outright (Cloudflare 1102 -> 503). Serve
+  // the caller's fallback (e.g. a branded image) instead, or render when the
+  // caller returns null. A fallback is never stored, so a later warm replaces
+  // it through the normal R2 path. No failure response is ever cached.
   if (!onMiss) {
     return new Response(null, { status: 404, headers: { "Cache-Control": "no-store", "x-og-cache": "miss-empty" } });
   }
-  const allowed = await onMiss();
-  if (!allowed.ok) return allowed;
+  const override = await onMiss();
+  if (override) return override;
 
   let res: Response;
   try {

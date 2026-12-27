@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 import { loadCard } from "@/lib/scout";
 import { renderCardPng } from "@/lib/og/renderCard26";
-import { cachedPng } from "@/lib/og/pngCache";
+import { cachedPng, PNG_HEADERS } from "@/lib/og/pngCache";
+import { ogFallbackResponse } from "@/lib/og/fallback";
 import { publicAssetDataUri } from "@/lib/og/card";
 import { frame, line, photo } from "@/lib/og/poster";
 export const runtime = "nodejs";
@@ -14,7 +15,7 @@ export default async function OgImage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  return cachedPng(`og:v21:${username.toLowerCase()}`, () => buildOg(username));
+  return cachedPng(`og:v21:${username.toLowerCase()}`, () => buildOg(username), PNG_HEADERS, () => ogFallbackResponse());
 }
 
 export async function buildOg(username: string): Promise<Response> {
