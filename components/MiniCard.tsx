@@ -1,3 +1,4 @@
+import {RoutePending} from "./RoutePending";
 import Link from "next/link";
 import type { CardPreview } from "@/lib/racing/types";
 import { DriverCard26 } from "./DriverCard26";
@@ -23,7 +24,7 @@ export function MiniCard({
       style={{ width, scrollSnapAlign: "start" }}
       title={`${card.name} · RTG ${card.rtg}`}
       aria-label={`${card.name}, rated ${card.rtg}. Open the scout report.`}
-    >
+    ><RoutePending login={card.login}/>
       <div className="transition-transform duration-300 ease-out group-hover:-translate-y-2 group-hover:scale-[1.02]">
         <DriverCard26 card={card} eager={priority} />
       </div>

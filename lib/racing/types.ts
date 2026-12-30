@@ -53,9 +53,9 @@ export interface Signals {
   active_days_recent: number;
   active_years: number;
   total_contributions_lifetime: number;
-  prs_to_others: number;
+  prs_opened: number;
   reviews: number;
-  issues_closed: number;
+  issues_raised: number;
   recent_commits: number;
   recent_spike: boolean;
   // Per-week lap counts for the last ~year (calendar weeks, oldest first) —
@@ -122,7 +122,17 @@ export interface Card {
   avatarUrl: string;
   country: string | null; // lowercase ISO-ish flag code
   stats: Stats;
+  /**
+   * Current-form stats: the same six attributes computed from this season's
+   * signals only, on the shared 0–99 formula scale. The duel compares these;
+   * `stats` stays the career-shaped card portrait.
+   */
+  formStats: Stats;
   baseRTG: number;
+  /** Weighted form rating — the scouted, current-season number. */
+  formRTG: number;
+  /** 0–11 career-legacy points, the same pool the card's RTG bonus uses. */
+  legacyPoints: number;
   rtg: number; // the headline number, legacy bonus included
   number: number; // permanent driver number (#1 earned at 97+, #17 retired)
   finish: Finish;

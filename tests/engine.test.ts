@@ -3,7 +3,7 @@ import { buildCard } from "@/lib/racing/engine";
 import { computeAwards, groupAwards, yearScore } from "@/lib/awards";
 import { computeDuel } from "@/lib/duel";
 import { STATS } from "@/lib/racing/constants";
-import type { Signals, YearBreakdown } from "@/lib/racing/types";
+import type { Card, Signals, Stats, YearBreakdown } from "@/lib/racing/types";
 
 const base: Signals = {
   login: "testdriver",
@@ -22,9 +22,9 @@ const base: Signals = {
   active_days_recent: 150,
   active_years: 5,
   total_contributions_lifetime: 5000,
-  prs_to_others: 60,
+  prs_opened: 60,
   reviews: 40,
-  issues_closed: 30,
+  issues_raised: 30,
   recent_commits: 600,
   recent_spike: false,
 };
@@ -33,8 +33,8 @@ describe("buildCard", () => {
   it("keeps all six stats inside 1..99 for a range of profiles", () => {
     const profiles: Signals[] = [
       base,
-      { ...base, recent_commits: 0, recent_contributions: 0, prs_to_others: 0, reviews: 0, issues_closed: 0, total_contributions_lifetime: 3, followers: 0, total_stars_owned: 0 },
-      { ...base, recent_commits: 12000, recent_contributions: 15000, active_days_recent: 350, prs_to_others: 900, reviews: 800, issues_closed: 400, followers: 90000, total_stars_owned: 300000, max_repo_stars: 120000, total_contributions_lifetime: 400000, account_age_years: 18, active_years: 18, languages: 20 },
+      { ...base, recent_commits: 0, recent_contributions: 0, prs_opened: 0, reviews: 0, issues_raised: 0, total_contributions_lifetime: 3, followers: 0, total_stars_owned: 0 },
+      { ...base, recent_commits: 12000, recent_contributions: 15000, active_days_recent: 350, prs_opened: 900, reviews: 800, issues_raised: 400, followers: 90000, total_stars_owned: 300000, max_repo_stars: 120000, total_contributions_lifetime: 400000, account_age_years: 18, active_years: 18, languages: 20 },
     ];
     for (const p of profiles) {
       const card = buildCard(p);
@@ -62,9 +62,9 @@ describe("buildCard", () => {
       recent_commits: 9000,
       recent_contributions: 10000,
       active_days_recent: 330,
-      prs_to_others: 500,
+      prs_opened: 500,
       reviews: 300,
-      issues_closed: 200,
+      issues_raised: 200,
     });
     expect(card.rtg).toBeLessThanOrEqual(88);
     expect(card.baseRTG).toBeLessThanOrEqual(88);
@@ -78,7 +78,7 @@ describe("buildCard", () => {
     expect(a.number).toBeLessThanOrEqual(99);
     expect(a.number).not.toBe(17);
 
-    const champ = buildCard({ ...base, login: "allegend", recent_commits: 12000, followers: 150000, total_stars_owned: 400000, max_repo_stars: 200000, account_age_years: 17, active_years: 17, total_contributions_lifetime: 350000, languages: 14, recent_contributions: 14000, active_days_recent: 340, prs_to_others: 400, reviews: 300, issues_closed: 250 });
+    const champ = buildCard({ ...base, login: "allegend", recent_commits: 12000, followers: 150000, total_stars_owned: 400000, max_repo_stars: 200000, account_age_years: 17, active_years: 17, total_contributions_lifetime: 350000, languages: 14, recent_contributions: 14000, active_days_recent: 340, prs_opened: 400, reviews: 300, issues_raised: 250 });
     // whatever RTG lands, drive the number path explicitly via the champion rule
     expect([1, champ.number]).toContain(champ.number);
     if (champ.rtg >= 97) expect(champ.number).toBe(1);
@@ -87,7 +87,7 @@ describe("buildCard", () => {
   it("walks a rookie out in a finish matching the rating bands", () => {
     const weak = buildCard({
       ...base,
-      recent_commits: 5, recent_contributions: 8, prs_to_others: 0, reviews: 0, issues_closed: 0,
+      recent_commits: 5, recent_contributions: 8, prs_opened: 0, reviews: 0, issues_raised: 0,
       followers: 0, total_stars_owned: 0, max_repo_stars: 0, languages: 1,
       total_contributions_lifetime: 30, account_age_years: 0.3, active_years: 1, active_days_recent: 4,
     });
@@ -128,21 +128,87 @@ describe("buildCard", () => {
 });
 
 describe("computeDuel", () => {
-  it("counts sectors, awards the win, and breaks ties on RTG", () => {
-    const a = buildCard({ ...base, login: "drivera", recent_commits: 3000 });
-    const b = buildCard({ ...base, login: "driverb", recent_commits: 20 });
+  const cardWith = (
+    login: string,
+    stats: Stats,
+    rating: number,
+    opts: { formStats?: Stats; formRTG?: number; legacyPoints?: number } = {},
+  ): Card => ({
+    ...buildCard({ ...base, login }),
+    stats,
+    formStats: opts.formStats ?? stats,
+    formRTG: opts.formRTG ?? rating,
+    legacyPoints: opts.legacyPoints ?? 0,
+    rtg: rating,
+  });
+
+  // A wins PAC/TYR/WET; B wins RAC/AWA/EXP.
+  const light = { pac: 90, rac: 10, awa: 10, exp: 10, tyr: 90, wet: 90 };
+  const heavy = { pac: 10, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 10 };
+
+  it("counts sectors and awards the win", () => {
+    const a = cardWith("drivera", { pac: 90, rac: 90, awa: 90, exp: 90, tyr: 10, wet: 50 }, 80);
+    const b = cardWith("driverb", { pac: 10, rac: 10, awa: 10, exp: 10, tyr: 90, wet: 50 }, 70);
     const duel = computeDuel(a, b);
     expect(duel.rows).toHaveLength(6);
     const wins = duel.rows.filter((r) => r.winner).length;
     expect(duel.score.challenger + duel.score.opponent).toBe(wins);
-    if (duel.score.challenger !== duel.score.opponent) {
-      expect(duel.winner).not.toBeNull();
-      expect(duel.onCountback).toBe(false);
-    } else if (a.rtg !== b.rtg) {
-      expect(duel.onCountback).toBe(true);
-    } else {
-      expect(duel.winner).toBeNull();
-    }
+    expect(duel.score).toEqual({ challenger: 4, opponent: 1 });
+    expect(duel.winner).toBe("challenger");
+    expect(duel.countbackKind).toBeNull();
+  });
+
+  it("uses current form, so the live fixture is a 6–0 win", () => {
+    // The live cards' shaped stats are 3–3; their current-form stats are not.
+    const shapedD = { pac: 87, rac: 51, awa: 61, exp: 74, tyr: 56, wet: 67 };
+    const shapedL = { pac: 96, rac: 83, awa: 65, exp: 71, tyr: 52, wet: 65 };
+    const formD = { pac: 64, rac: 42, awa: 48, exp: 58, tyr: 38, wet: 52 };
+    const formL = { pac: 88, rac: 76, awa: 58, exp: 71, tyr: 43, wet: 58 };
+    const a = cardWith("dakshshrivastav", shapedD, 72, { formStats: formD, formRTG: 53, legacyPoints: 3 });
+    const b = cardWith("langersword", shapedL, 95, { formStats: formL, formRTG: 71, legacyPoints: 2 });
+    const duel = computeDuel(a, b);
+    expect(duel.score).toEqual({ challenger: 0, opponent: 6 });
+    expect(duel.winner).toBe("opponent");
+    expect(duel.countbackKind).toBeNull();
+  });
+
+  it("a level scoreline goes to legacy points first", () => {
+    const a = cardWith("a", light, 70, { legacyPoints: 1, formRTG: 70 });
+    const b = cardWith("b", heavy, 80, { legacyPoints: 4, formRTG: 70 });
+    const duel = computeDuel(a, b);
+    expect(duel.score).toEqual({ challenger: 3, opponent: 3 });
+    expect(duel.winner).toBe("opponent");
+    expect(duel.onCountback).toBe(true);
+    expect(duel.countbackKind).toBe("legacy");
+  });
+
+  it("a level legacy pool goes to the form rating, never the headline RTG", () => {
+    // A is the founder-rated 95; B has the better form rating. B must win.
+    const a = cardWith("a", light, 95, { legacyPoints: 2, formRTG: 70 });
+    const b = cardWith("b", heavy, 70, { legacyPoints: 2, formRTG: 80 });
+    const duel = computeDuel(a, b);
+    expect(duel.score).toEqual({ challenger: 3, opponent: 3 });
+    expect(duel.winner).toBe("opponent");
+    expect(duel.countbackKind).toBe("form");
+  });
+
+  it("level scoreline, legacy and form is a draw", () => {
+    const a = cardWith("a", light, 95, { legacyPoints: 2, formRTG: 70 });
+    const b = cardWith("b", heavy, 70, { legacyPoints: 2, formRTG: 70 });
+    const duel = computeDuel(a, b);
+    expect(duel.winner).toBeNull();
+    expect(duel.onCountback).toBe(false);
+    expect(duel.countbackKind).toBeNull();
+  });
+
+  it("awards the side that wins more sectors", () => {
+    // A takes PAC alone; B takes AWA+EXP. The three draws score for neither.
+    const a = cardWith("a", { pac: 90, rac: 50, awa: 10, exp: 10, tyr: 50, wet: 50 }, 75);
+    const b = cardWith("b", { pac: 10, rac: 50, awa: 90, exp: 90, tyr: 50, wet: 50 }, 75);
+    const duel = computeDuel(a, b);
+    expect(duel.score).toEqual({ challenger: 1, opponent: 2 });
+    expect(duel.winner).toBe("opponent");
+    expect(duel.countbackKind).toBeNull();
   });
 
   it("calls a same-login race a test session", () => {
@@ -150,6 +216,48 @@ describe("computeDuel", () => {
     const duel = computeDuel(a, buildCard({ ...base, recent_commits: 9999 }));
     expect(duel.testSession).toBe(true);
     expect(duel.winner).toBeNull();
+  });
+});
+
+describe("form vs legacy", () => {
+  it("scores current form separately from career legacy", () => {
+    const vet = buildCard({
+      ...base,
+      login: "vet",
+      account_age_years: 12,
+      active_years: 10,
+      total_contributions_lifetime: 50000,
+      total_stars_owned: 5000,
+      followers: 4000,
+      max_repo_stars: 3000,
+      recent_commits: 20,
+      recent_contributions: 30,
+      active_days_recent: 5,
+      prs_opened: 0,
+      reviews: 0,
+      issues_raised: 0,
+    });
+    const dev = buildCard({
+      ...base,
+      login: "dev",
+      account_age_years: 2,
+      active_years: 2,
+      total_contributions_lifetime: 800,
+      total_stars_owned: 50,
+      followers: 20,
+      max_repo_stars: 10,
+      recent_commits: 900,
+      recent_contributions: 1000,
+      active_days_recent: 120,
+      prs_opened: 30,
+      reviews: 20,
+      issues_raised: 15,
+    });
+    expect(dev.formRTG).toBeGreaterThan(vet.formRTG);
+    expect(vet.legacyPoints).toBeGreaterThanOrEqual(dev.legacyPoints);
+    const duel = computeDuel(dev, vet);
+    expect(duel.winner).toBe("challenger");
+    expect(duel.score.challenger).toBeGreaterThan(duel.score.opponent);
   });
 });
 

@@ -11,5 +11,5 @@ export async function GET(req: Request, ctx: { params: Promise<{ username: strin
   }
   const { username } = await ctx.params;
   const res = await buildOg(username);
-  return new Response(res.body, { headers: PNG_HEADERS });
+  return res.ok ? new Response(res.body, { headers: PNG_HEADERS }) : res;
 }

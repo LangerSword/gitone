@@ -47,13 +47,11 @@ export function signalsFromPayload(p: RawPayload, now = Date.now()): Signals {
     active_days_recent: p.recentActiveDays,
     active_years,
     total_contributions_lifetime,
-    prs_to_others: p.recentPRs,
+    prs_opened: p.recentPRs,
     reviews: p.recentReviews,
-    issues_closed: p.recentIssues,
-    // Public commits + the private lump. GitHub gives no private-commit count
-    // to third parties (restrictedContributionsCount covers all private
-    // activity), so this is the closest "public + private" figure available.
-    recent_commits: p.recentCommits + p.recentRestricted,
+    issues_raised: p.recentIssues,
+    // Restricted activity cannot be classified as commits.
+    recent_commits: p.recentCommits,
     recent_spike,
     // Weekly lap totals for the telemetry chart: one value per calendar week.
     recent_calendar: p.contributionCalendarWeeks,

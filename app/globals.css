@@ -36,9 +36,18 @@
 html {
   color-scheme: dark;
   background: var(--bg-0);
+  /* In-app browsers (X, Instagram, Facebook) re-inflate text inside wide
+     blocks. Pin the scale so a phone layout stays a phone layout. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
+  /* Rotated cards and the timing strips reach past the viewport edge on
+     narrow screens. Clip the horizontal axis so the WebView never
+     rubber-bands the whole page sideways. */
+  overflow-x: clip;
+  overscroll-behavior-x: none;
   background:
     radial-gradient(52% 40% at 7% -8%, rgba(193, 18, 31, 0.16), transparent 70%),
     radial-gradient(44% 36% at 94% 104%, rgba(255, 255, 255, 0.05), transparent 72%),
@@ -713,6 +722,27 @@ input:focus-visible,
   .hero-title { font-size: clamp(50px, 7vw, 90px) !important; }
   .hero-sub { margin-top: 10px !important; }
   .hero-form { margin-top: 12px !important; }
+}
+
+/* ── phones and in-app browsers ───────────────────────────────────────────
+   X, Instagram and Facebook open links inside their own WebView. Two things
+   break there and nowhere else: a field under 16px makes iOS zoom the page
+   on focus and never zoom back out, and a control without touch-action pays
+   the double-tap delay before it fires. */
+button,
+a,
+[role="button"],
+label,
+summary {
+  touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
 } /* end @layer components */

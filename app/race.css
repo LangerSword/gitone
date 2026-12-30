@@ -1,0 +1,237 @@
+.race-page,
+.race-page .broadcast {
+  --heat: #ff8971;
+  --ice: #87d6fa;
+  --brass: #e4c18a;
+  --faint: #bcbdbf;
+  --ink: #faf6ec;
+  --dim: #d1d0ca;
+  --bg-0: #101214;
+  --panel: #1b1e20;
+  --panel-2: #24272a;
+  background: #101214;
+}
+.race-page .broadcast {
+  background:
+    radial-gradient(ellipse 45% 510px at 10% 305px, #ff89711f, transparent 80%),
+    radial-gradient(ellipse 45% 510px at 90% 305px, #87d6fa20, transparent 80%),
+    #101214;
+}
+.race-page [data-duel-container] {
+  padding-top: 18px;
+  max-width: 1120px;
+}
+.race-page [data-duel-container] > header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.race-page [data-duel-container] h1 {
+  letter-spacing: -0.05em;
+  font-style: italic;
+}
+.race-page [data-duel-container] h1 > span:not(:nth-child(2)) {
+  padding: 3px 0.12em;
+  line-height: 1.1;
+}
+.race-page [data-duel-container] header [role="status"]:not(p) {
+  min-height: 100px;
+  margin-top: 4px;
+}
+.race-page [data-duel-container] header [role="status"] .display {
+  font-size: clamp(24px, 3.2vw, 46px);
+  word-spacing: 0.12em;
+}
+.race-page [data-corner="challenger"] > span {
+  color: var(--heat) !important;
+}
+.race-page [data-corner="opponent"] > span {
+  color: var(--ice) !important;
+}
+.race-page [data-corner] > span:before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  background: currentColor;
+  width: 17px;
+  height: 3px;
+  margin-right: 8px;
+  transform: skew(-22deg);
+}
+.race-page .race-steps button {
+  min-width: 0;
+  cursor: pointer;
+}
+.race-page .race-steps button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--brass);
+  color: var(--brass);
+  background: #e4c18a0d;
+}
+.race-page [data-duel-cards] {
+  margin: 22px auto 26px;
+}
+.race-page .race-key {
+  gap: 24px;
+}
+.race-page .race-key span {
+  font-size: 12px;
+  max-width: 48%;
+}
+.race-page .race-note {
+  min-height: 55px;
+}
+.race-page .race-note strong {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 14px;
+}
+.race-nav {
+  display: flex;
+  gap: clamp(16px, 3vw, 40px);
+  justify-content: center;
+  border-block: 1px solid #ffffff22;
+}
+.race-nav button {
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  text-transform: uppercase;
+  min-height: 48px;
+  color: var(--dim);
+}
+.race-nav button:hover,
+.race-nav button[aria-pressed="true"] {
+  color: var(--brass);
+}
+.race-nav button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px var(--brass);
+}
+.broadcast:not([data-panel="Sectors"]) [data-duel-sectors],
+.broadcast:not([data-panel="Seasons"]) [data-duel-history],
+.broadcast:not([data-panel="Telemetry"]) [data-duel-telemetry],
+.broadcast:not([data-panel="Counts"]) [data-duel-receipts] {
+  display: none;
+}
+.race-page [data-duel-sectors] {
+  margin-top: 0;
+  border-top: 0;
+}
+.race-page [data-sector-row] {
+  padding-block: 7px;
+}
+.race-page .sector-name {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--ivory);
+}
+.race-page [data-sector-centre] {
+  text-align: center;
+}
+.race-page .return-flag,
+.race-page header button {
+  cursor: pointer;
+  min-height: 44px;
+  letter-spacing: 0.05em;
+  color: var(--brass);
+  font-size: 14px;
+}
+.race-page .btn-primary,
+.pit #duel-lightsout button {
+  background: var(--ivory);
+  color: #131517;
+  border-color: #e8d2af;
+  box-shadow: none;
+}
+.pit .rival-trigger {
+  border-radius: 4px 14px 4px 4px;
+  background: linear-gradient(100deg, #ff897118, #151718 45%, #87d6fa19);
+  border-color: #b8ad9977 !important;
+}
+.pit .rival-trigger span {
+  letter-spacing: 0.025em;
+}
+.pit #duel-lightsout {
+  padding: 0;
+  border: 0;
+  gap: 6px;
+  background: none;
+  height: 48px;
+}
+.pit #duel-lightsout > * {
+  height: 46px;
+  min-width: 0;
+  border-radius: 5px;
+}
+.pit #duel-lightsout input {
+  background: #0d1012;
+  border: 1px solid #858585;
+  font-size: 16px;
+}
+.pit #duel-lightsout button {
+  white-space: nowrap;
+  padding: 0 12px;
+}
+@media (max-width: 767px) {
+  .race-page .race-nav {
+    justify-content: space-between;
+    gap: 0;
+  }
+  .race-nav button {
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  .race-page [data-duel-container] header [role="status"]:not(p) {
+    min-height: 82px;
+  }
+  .race-page [data-duel-cards] {
+    margin: 8px auto;
+    gap: 9px;
+  }
+  .race-page [data-corner] {
+    gap: 4px;
+  }
+  .race-page [data-corner] > div.relative {
+    max-width: 138px;
+  }
+  .race-page [data-corner] > div.text-center {
+    display: none;
+  }
+  .race-page [data-duel-receipts] {
+    padding-inline: 6px;
+  }
+  .race-page [data-duel-receipts] .grid {
+    grid-template-columns: 1fr 104px 1fr;
+    gap: 4px;
+    word-break: break-word;
+  }
+  .race-page [data-duel-receipts] .grid span {
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+  .race-page .race-key span {
+    font-size: 11px;
+  }
+  .race-page .sector-name {
+    font-size: 11px;
+  }
+  .race-page .race-note {
+    min-height: 49px;
+  }
+  .race-page [data-duel-container] > header {
+    padding-bottom: 6px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .race-nav ~ [data-duel-sectors],
+  .race-nav ~ [data-duel-history],
+  .race-nav ~ [data-duel-telemetry],
+  [data-duel-receipts] {
+    animation: race-panel 0.24s ease-out;
+  }
+  @keyframes race-panel {
+    from {
+      opacity: 0.3;
+      translate: 0 5px;
+    }
+  }
+}

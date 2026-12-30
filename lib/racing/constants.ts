@@ -30,7 +30,7 @@ export const STAT_COPY: Record<StatKey, { what: string; scouted: string }> = {
   },
   rac: {
     what: "The masters of the overtake. Working through the pack to finish higher than you started.",
-    scouted: "PRs worked through other people's fields, battles judged in review",
+    scouted: "pull requests opened and code reviews",
   },
   awa: {
     what: "Stay out of the stewards' room. Penalties cost more the heavier they are.",
@@ -113,8 +113,8 @@ export const FOUNDER_RTG: Record<string, number> = {
 
 // Raw-signal caps for the report's metric normalizations (0–99 at the cap).
 export const METRIC_CAPS: Record<string, { cap: number; label: string; unit?: string }> = {
-  laps: { cap: 3000, label: "laps completed", unit: "this season" },
-  overtakes: { cap: 400, label: "overtakes", unit: "PRs to other fields" },
+  laps: { cap: 3000, label: "commits", unit: "this season" },
+  overtakes: { cap: 400, label: "overtakes", unit: "PRs opened" },
   battles: { cap: 400, label: "battles judged", unit: "reviews" },
   hazards: { cap: 400, label: "hazards flagged", unit: "issues raised" },
   seasons: { cap: 15, label: "seasons on the grid", unit: "active years" },

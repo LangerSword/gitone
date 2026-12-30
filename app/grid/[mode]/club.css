@@ -1,0 +1,415 @@
+.club-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 76% 0%, #313334, transparent 42rem), #101214;
+  color: var(--ivory);
+}
+.club {
+  width: min(94%, 1000px);
+  margin: 0 auto;
+  min-height: 84vh;
+  padding: 30px 0 80px;
+}
+.club nav,
+.garage-tools,
+.variants,
+.race-controls,
+.race-date,
+.club form {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.club nav {
+  border-bottom: 1px solid var(--line);
+  gap: clamp(8px, 3vw, 35px);
+}
+.club nav a,
+.club button,
+.garage-tools a,
+.driver-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.club nav a[aria-current],
+.club [aria-pressed="true"] {
+  color: var(--brass);
+  box-shadow: inset 0 -2px var(--brass);
+}
+.club h1 {
+  font-size: clamp(1.55rem, 6vw, 4.4rem);
+  letter-spacing: -0.065em;
+  font-style: italic;
+  margin: 42px 0 10px;
+  overflow-wrap: anywhere;
+}
+.club p {
+  font-size: 17px;
+  max-width: 58ch;
+  line-height: 1.45;
+  color: var(--dim);
+  margin-bottom: 18px;
+}
+.club form {
+  max-width: 520px;
+  flex-wrap: nowrap;
+  margin: 24px 0 15px;
+}
+.club input,
+.club form button {
+  min-height: 50px;
+  border-radius: 4px;
+  padding-inline: 16px;
+}
+.club input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #858585;
+  background: #141619;
+  font-size: 16px;
+}
+.club form button {
+  color: #141619;
+  background: var(--ivory);
+}
+.club button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.club button:enabled:hover,
+.club a:hover {
+  color: var(--brass);
+}
+.club form button:enabled:hover {
+  background: var(--brass);
+  color: #141619;
+}
+.club button:focus-visible,
+.club a:focus-visible {
+  outline: 2px solid var(--ivory);
+}
+.garage-tools,
+.race-date {
+  justify-content: space-between;
+}
+.standings {
+  border-top: 1px solid #cba56688;
+  margin-top: 20px;
+  padding: 20px 0;
+}
+.race-date,
+.timing-row,
+.logbook,
+.variants {
+  font: 600 13px var(--font-mono);
+}
+.race-date {
+  color: var(--brass);
+}
+.race-controls {
+  gap: 0;
+  margin: 15px 0;
+  justify-content: space-between;
+}
+.race-controls button {
+  min-width: 44px;
+  justify-content: center;
+}
+.race-controls button:first-child {
+  color: var(--brass);
+}
+.race-field {
+  position: relative;
+}
+.timing-row {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 70px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 200px) 1fr 48px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  transition: transform 0.48s ease-in-out;
+}
+.timing-row strong {
+  color: var(--brass);
+}
+.timing-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timing-row b {
+  text-align: right;
+  font-size: 20px;
+}
+.tarmac {
+  overflow: clip;
+  background: repeating-linear-gradient(
+    90deg,
+    #ffffff17 0 1px,
+    transparent 1px calc(100% / 7)
+  );
+  padding-right: 72px;
+}
+.tarmac div {
+  transition: transform 0.6s ease-out;
+}
+.tarmac svg {
+  width: 72px;
+}
+.parked {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 6%;
+  align-items: center;
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+  padding: 32px 0;
+}
+.driver-name {
+  color: var(--brass);
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.parked h2 {
+  font: italic 850 58px var(--font-display);
+}
+.parked h2 small {
+  font: 600 13px var(--font-mono);
+}
+.parked h3 {
+  font-weight: 700;
+}
+.parked p {
+  font-size: 15px;
+  margin-top: 10px;
+}
+.collector {
+  position: relative;
+  isolation: isolate;
+}
+.collector:not([data-finish=""]) {
+  --foil: #d9ad67;
+  filter: drop-shadow(0 12px 18px #050505aa);
+}
+.collector[data-finish="Pit crew"] {
+  --foil: #afd5eb;
+}
+.collector[data-finish="Millennium"] {
+  --foil: #ff977e;
+}
+.seal {
+  background: linear-gradient(110deg, var(--foil), #fff8e5, var(--foil));
+  color: #19191a;
+  font: 800 12px var(--font-mono);
+  text-transform: uppercase;
+  position: relative;
+  margin: -9% auto 0;
+  padding: 10px 2px;
+  text-align: center;
+  transform: skew(-8deg);
+  width: 92%;
+  z-index: 5;
+  box-shadow: 0 3px 12px #0009;
+}
+.collector:not([data-finish=""]):before {
+  content: "";
+  position: absolute;
+  inset: 5% -8%;
+  z-index: -1;
+  background: radial-gradient(ellipse, var(--foil), transparent 70%);
+  opacity: 0.75;
+}
+.logbook {
+  margin: 10px 0;
+  max-height: 180px;
+  overflow: auto;
+}
+.logbook div {
+  display: grid;
+  grid-template-columns: 100px 1fr 36px 70px;
+  gap: 6px;
+  align-items: center;
+  padding: 9px 0;
+  border-block-start: 1px solid var(--line);
+}
+.logbook i {
+  background: var(--brass);
+  height: 5px;
+}
+.club [role="alert"] {
+  color: #ffc193;
+}
+@media (max-width: 670px) {
+  .club nav a {
+    font-size: 14px;
+  }
+  .parked {
+    grid-template-columns: 100%;
+    gap: 22px;
+  }
+  .collector {
+    width: 215px;
+    margin: auto;
+  }
+  .race-controls button {
+    font-size: 13px;
+    min-width: 36px;
+  }
+  .race-controls button:first-child {
+    min-width: 48px;
+  }
+  .timing-row {
+    grid-template-columns: 26px minmax(0, 34%) 1fr 33px;
+    font-size: 11px;
+  }
+  .timing-row b {
+    font-size: 16px;
+  }
+  .tarmac {
+    padding-right: 44px;
+  }
+  .tarmac svg {
+    width: 44px;
+  }
+  .club h1 {
+    font-size: 6.4vw;
+  }
+  .race-date {
+    font-size: 11px;
+  }
+  .club form button {
+    padding-inline: 10px;
+  }
+  .club p {
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .timing-row,
+  .tarmac div {
+    transition: none;
+  }
+}
+
+.club-page .club {
+  padding-top: 12px;
+}
+.club-page .club h1 {
+  margin: 24px 0 12px;
+  line-height: 1.1;
+  font-size: clamp(24px, 6.4vw, 56px);
+}
+.club-page .club .race-entry > form {
+  margin: 16px 0 4px;
+}
+.club-page .club .race-entry > p {
+  margin: 0 0 8px;
+  max-width: 68ch;
+  text-wrap: pretty;
+}
+.club-page .parked {
+  margin-top: 18px;
+  padding-top: 22px;
+}
+.club-page .standings {
+  margin-top: 8px;
+  padding-top: 14px;
+}
+.points-guide summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--brass);
+  font-size: 14px;
+}
+.club-page .race-controls {
+  margin: 7px 0;
+}
+.club-page .race-controls button {
+  font: 600 12px var(--font-mono);
+}
+.club-page .race-controls button[aria-pressed="true"] {
+  background: #fff1;
+}
+.club-page .receipts {
+  font-size: 11px;
+  letter-spacing: 0;
+  white-space: normal;
+}
+@media (min-width: 900px) {
+  .club-page .club:has(.points-guide) {
+    display: grid;
+    grid-template-columns: 34% minmax(0, 1fr);
+    column-gap: 5%;
+    align-content: start;
+    align-items: start;
+  }
+  .club:has(.points-guide) > nav {
+    grid-column: 1/-1;
+    margin-bottom: 20px;
+  }
+  .club:has(.points-guide) > :not(nav, .standings) {
+    grid-column: 1;
+  }
+  .club:has(.points-guide) > .standings {
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .club-page .club:has(.points-guide) h1 {
+    font-size: clamp(25px, 2.6vw, 33px);
+    overflow-wrap: normal;
+    margin-top: 10px;
+  }
+  .club-page .club:has(.points-guide) > form {
+    gap: 6px;
+  }
+  .club-page .club:has(.points-guide) form button {
+    padding-inline: 12px;
+  }
+  .club:has(.points-guide) .garage-tools {
+    margin-top: 20px;
+    border-block: 1px solid var(--line);
+  }
+}
+.week-map {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 10px;
+  padding: 12px 0 22px;
+}
+.week-map svg {
+  width: 54%;
+}
+.week-map div {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 600 14px var(--font-mono);
+}
+.week-map small {
+  color: #ccc;
+}
+.week-map path {
+  transition: stroke-dasharray 0.65s ease-out;
+}
+@media (max-width: 600px) {
+  .week-map div {
+    font-size: 11px;
+  }
+  .week-map svg {
+    width: 45%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .week-map path {
+    transition: none;
+  }
+}

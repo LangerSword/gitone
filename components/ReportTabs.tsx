@@ -4,7 +4,7 @@ import { useState } from "react";
 import { StatRadar } from "./StatRadar";
 import { MetricBar, Section } from "./dossier";
 import { STATS, STAT_LABELS, STAT_NAMES, STAT_COPY } from "@/lib/racing/constants";
-import { formatCount } from "@/lib/format";
+import { activity } from "@/lib/activity";
 import type { Card } from "@/lib/racing/types";
 
 const TABS = ["RATINGS", "TELEMETRY", "CAR", "SIGNALS"] as const;
@@ -19,45 +19,24 @@ const CAR_TIPS: Record<string, string> = {
 
 function LapChart({ card }: { card: Card }) {
   const weeks = card.recent_calendar ?? [];
-  const max = Math.max(1, ...weeks);
-  const maxIdx = weeks.indexOf(max);
-  const total = weeks.reduce((s, v) => s + v, 0);
-  const livery = card.constructor.color;
-  return (
-    <div>
-      <div className="mb-2 flex items-center justify-between">
-        <span className="mono text-[11px] font-bold tracking-[0.1em]" style={{ color: "var(--purple)" }}>
-          PEAK {max}
-        </span>
-        <span className="mono text-[11px] tracking-[0.1em]" style={{ color: "var(--faint)" }}>
-          {formatCount(total)} LAPS
-        </span>
-      </div>
-      <div className="flex h-28 items-end gap-[2px]" role="img" aria-label="Laps per week over the last season">
-        {weeks.map((v, i) => {
-          const h = v === 0 ? 4 : Math.max(8, (v / max) * 100);
-          const isPeak = v > 0 && i === maxIdx;
-          return (
-            <span
-              key={i}
-              title={`${v} laps · week ${i + 1}`}
-              className="flex-1 rounded-[1px]"
-              style={{
-                height: `${h}%`,
-                background: isPeak ? "var(--purple)" : livery,
-                opacity: isPeak ? 1 : 0.5,
-                boxShadow: isPeak ? "0 0 10px rgba(179,107,255,.7)" : "none",
-              }}
-            />
-          );
-        })}
-      </div>
-      <div className="mono mt-2 flex justify-between text-[11px] tracking-[0.1em]" style={{ color: "var(--faint)" }}>
-        <span>52 WEEKS AGO</span>
-        <span>NOW</span>
-      </div>
+  const [selected, select] = useState<number | null>(null);
+  if (!weeks.length) return <p>Weekly contributions unavailable.</p>;
+  const {peak, total, active, change} = activity(weeks);
+  const i = Math.min(selected ?? weeks.length - 1, weeks.length - 1);
+  return <div className="weekly mono">
+    <div className="flex justify-between">
+      <span>Contributions<b>{total.toLocaleString('en-US')}</b></span>
+      <span>Active weeks<b>{active}/{weeks.length}</b></span>
+      <span>Peak week<b>{peak}</b></span>
     </div>
-  );
+    <div className="relative my-3 flex h-24 items-end gap-px border-b border-white/30">
+      {weeks.map((v,j) => <span key={j} className="flex-1" style={{height:`${100*v/(peak || 1)}%`,background:j===i?'var(--ink)':v===peak?'#c999ff':card.constructor.color}}/>)}
+      <i aria-hidden style={{left:`${(i+.5)*100/weeks.length}%`}} className="absolute inset-y-0 border-l border-white/80"/>
+      <input type="range" aria-label="Explore weekly contributions" aria-valuetext={`Week ${i+1}: ${weeks[i]} contributions`} min={0} max={weeks.length-1} value={i} onChange={e=>select(Number(e.target.value))} className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"/>
+    </div>
+    <div className="flex justify-between"><span>Week {i+1} of {weeks.length}</span><strong>{weeks[i]} contributions</strong></div>
+    {change !== null && <p className="mt-3">Last 4 full weeks: {change>0?'+':''}{change} contributions vs. previous 4</p>}
+  </div>;
 }
 
 // One panel, four tabs. Every readout is one click away, so the whole
@@ -67,9 +46,9 @@ export function ReportTabs({ card, accent }: { card: Card; accent: string }) {
 
   return (
     <Section
-      title="THE READOUT"
+      title="DRIVER DATA"
       accent={accent}
-      aside={<span className="mono text-[11px] tracking-[0.12em]" style={{ color: "var(--faint)" }}>LIVE DATA</span>}
+      aside={<span className="mono text-[11px] tracking-[0.12em]" style={{ color: "var(--faint)" }}>GITHUB</span>}
     >
       <div className="mb-4 flex border-b" style={{ borderColor: "var(--line)" }} role="tablist">
         {TABS.map((t) => {
@@ -95,7 +74,7 @@ export function ReportTabs({ card, accent }: { card: Card; accent: string }) {
         {tab === "RATINGS" && (
           <>
             <div className="mb-4 flex justify-center">
-              <StatRadar card={card} size={210} />
+              <StatRadar card={card} size={260} />
             </div>
             <div className="flex flex-col gap-[12px]">
               {STATS.map((k, i) => (
@@ -116,7 +95,7 @@ export function ReportTabs({ card, accent }: { card: Card; accent: string }) {
         {tab === "TELEMETRY" && (
           <>
             <p className="mono mb-3 text-[11px] tracking-[0.1em]" style={{ color: "var(--dim)" }}>
-              LAPS PER WEEK, LAST SEASON. PURPLE IS THE PEAK WEEK.
+              WEEKLY CONTRIBUTIONS · DRAG TO EXPLORE
             </p>
             <LapChart card={card} />
           </>

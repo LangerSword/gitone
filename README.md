@@ -1,96 +1,92 @@
-<div align="center">
+# gitone
 
-# GitOne
+your github, rated like f1 driver cards.
 
-**your github, rated like f1** 🏁
+gitone turns a public github profile into a driver card. exp, rac, awa and pac
+come from real commits, prs and reviews. no survey, no self-reporting. the card
+is a live png, re-scouted every two hours, and it can sit in any readme in one
+line.
 
-<a href="https://gitone.langersword.in/torvalds">
-  <img src="https://gitone.langersword.in/torvalds?v=10" alt="Torvalds' gitone card" width="240" />
-</a>
+https://gitone.langersword.in
 
-That card is **live**. It re-scouts a real GitHub profile every two hours and
-re-renders itself — your README can carry yours too, in one line:
+<p align="center">
+  <a href="https://gitone.langersword.in/torvalds"><img src="https://gitone.langersword.in/torvalds.png" alt="the live gitone card for torvalds" width="300"></a>
+</p>
+
+![gitone demo](public/demo/gitone-demo.gif)
+
+[full capture](public/demo/gitone-demo.mp4) · [product hunt launch](https://www.producthunt.com/posts/gitone)
+
+## embed your card
 
 ```md
-[![My gitone card](https://gitone.langersword.in/<login>.png)](https://gitone.langersword.in/<login>)
+[![my gitone card](https://gitone.langersword.in/<login>.png)](https://gitone.langersword.in/<login>)
 ```
 
-Turn any GitHub profile into an F1 driver card. Scored the way the official
-F1 games score their grid — EXP, RAC, AWA, PAC — read live from real commits,
-PRs and reviews. Race rivals head-to-head and share the result poster.
-
-**→ [gitone.langersword.in](https://gitone.langersword.in)** ·
-[demo (50s, real capture)](public/demo/gitone-demo.mp4) ·
-[launched on Product Hunt](https://www.producthunt.com/posts/gitone)
-
-If your card rendered in this README, a ⭐ costs nothing and keeps the scouts at the track.
-
-**⭐ Star the repo** — it is the cheapest way to keep the scouts running and
-the grid growing: [github.com/LangerSword/gitone](https://github.com/LangerSword/gitone).
-Free and open source under the MIT license.
-
-</div>
-
-<br/>
-
-## 🏁 &nbsp;Embed your card
-
-| | |
+| route | what it gives |
 |---|---|
-| **`<host>/<login>.png`** | your card, as a live image that re-scouts every 2h |
-| **`<host>/<login>`** | the full scout report |
-| **`<host>/<login>/vs/<other>`** | head-to-head, lights out |
-| **`/api/card/<login>`** | the raw JSON |
+| `<host>/<login>.png` | live card PNG, re-scouted every 2h |
+| `<host>/<login>` | full scout report |
+| `<host>/<login>/vs/<other>` | head-to-head duel |
+| `<host>/api/licence/<login>` | licence strip, SVG |
+| `<host>/api/card/<login>` | raw JSON |
 
-## ⚙️ &nbsp;How the scouting works
+## how it works
 
-The EA F1 games rate every driver on four numbers, with an overall where
-**pace carries the greater weight**. Same system here, read straight from
-GitHub's GraphQL API — no surveys, no self-reporting.
+```text
+github graphql -> scout -> exp/rac/awa/pac -> rtg + finish + livery -> satori render -> r2 cache -> live png
+```
 
-| | Stat | Scouted from |
-|:--:|:--|:--|
-| **PAC** | Pace | commit velocity — laps turned this season |
-| **RAC** | Racecraft | PRs worked through other fields, battles judged in review |
-| **AWA** | Awareness | hazards flagged, race-by-race presence |
-| **EXP** | Experience | seasons on the grid, career mileage |
+Five decisions carry the product:
 
-Your **RTG** is the pace-weighted headline. Raw stats cap at **88** — the 90s
-are a legacy gate bought with years and influence. Your **constructor** is
-your headline language with its own livery and a car spec
-(COR / TOP / AERO / REL) built from your repos, and your **driver number** is
-permanent — #1 is earned at 97+, and #17 is retired, as in the real sport.
+- Scoring follows the F1 games. RTG weights pace. Raw stats cap at 88, so the 90s stay a legacy gate.
+- The numbers come from GitHub. The scout reads commits, pull requests and reviews through GraphQL. The card never asks the owner for a rating.
+- One tree, two renderers. The page card and the OG PNG share one Satori layout. The embed cannot drift from the page.
+- A cold render never meets the request. Workers serve cached bytes and branded fallbacks. An off-path warmer writes real PNGs to R2.
+- The driver number is permanent. Each constructor carries its own livery and car spec.
 
-Every card walks out in a finish: **ROOKIE** → **POINTS** → **PODIUM** →
-**WINNER** → **CHAMPION** (legacy-gated), with **IN FORM** on a hot streak
-and the founder in their own accent.
+## scoring
 
-## 🧱 &nbsp;Stack
+Weekly rounds count three things:
 
-- Next.js 16 App Router + React 19 + Tailwind v4, all TypeScript
-- GitHub GraphQL with a hash-sharded token pool, failover, and a windowed
-  fallback for hyperactive profiles
-- Cloudflare Workers via OpenNext; every card, duel poster and social unfurl
-  is a Satori composite served from a KV cache
-- The embed is Satori (`next/og`) rendering the same layout as the in-app
-  card — one tree, two renderers
+- Activity gives at most 3 points a day.
+- A pull request merged outside your own repositories gives 4 points.
+- A review on a pull request from another author gives 3 points.
 
-## 🔧 &nbsp;Run it
+Duels use a separate current-form scale. It reads commits, pull requests, reviews, issues, active weeks and languages from the current season. Career totals, stars and followers stay out of the six sector rows. They feed LEGACY points from 0 to 11. Those points break a level scoreline. The duel score counts sectors won, with no weighted points to decode. The card RTG remains the career-shaped collectible rating.
 
-```bash
-npm install
-echo "GITHUB_TOKEN=ghp_…" > .env.local   # a classic PAT; GraphQL needs auth
-npm run dev                              # :3001
-npm test                                 # engine + duel suites
+## the grid
+
+- Saved drivers and their daily snapshots live in the garage at `/grid/garage`.
+- The weekly round replays this week from Monday to Sunday at `/grid/weekly`.
+- The weekend grid puts the public members of a GitHub organization on one grid at `/grid/weekend`.
+
+*Trophies: pole, fastest lap, hat-trick, century, ironman, grand slam.*
+
+## run it
+
+```sh
+npm install --include=dev       # keep dev deps when NODE_ENV=production is set
+printf 'GITHUB_TOKEN=ghp_xxx\n' > .env.local
+npm run dev                     # http://localhost:3001
+npm test                        # 65 tests, engine and duel suites
 npm run build
 ```
 
-## ⚠️ &nbsp;Notes
+Set `NEXT_PUBLIC_SITE_URL` to the live host on Cloudflare Workers. GitHub GraphQL needs a classic PAT, or several `GITHUB_TOKENS` from distinct accounts.
 
-- **Review role:** Rook is the automated reviewer. It posts a non-blocking
-  review and requests the owner review on PRs authored by someone else. See
-  [docs/ROOK_REVIEW.md](docs/ROOK_REVIEW.md).
-- **License:** MIT — see [LICENSE](LICENSE). Free to embed, self-host and extend.
-- Not affiliated with EA SPORTS, Formula 1, or GitHub.
-- Inspired by [gitfut](https://github.com/mawsis/gitfut) — the football card
-  original. gitone is the paddock next door.
+## stack
+
+| dependency | version | job |
+|---|---:|---|
+| next | 16.4.6 | app router and server routes |
+| react | 19.2.4 | ui tree |
+| typescript | 5.x | one typed model for page and og card |
+| tailwind css | 4 | styling |
+| gsap | 3.15.1 | motion |
+| vitest | 4.1.9 | tests |
+| opennext cloudflare | 1.20.17 | worker deployment |
+
+## credits
+
+Inspired by [gitfut](https://github.com/mawsis/gitfut), the football card original. Rook is the non-blocking automated reviewer. See [docs/ROOK_REVIEW.md](docs/ROOK_REVIEW.md). Not affiliated with EA Sports, Formula 1 or GitHub. MIT licensed. If this was worth your five minutes, a star is the whole ask.

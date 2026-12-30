@@ -40,12 +40,12 @@ function rawStats(s: Signals): Stats {
   const velocity = s.recent_commits / Math.max(s.active_days_recent, 1);
   const o: Stats = {
     pac: 34 + 12 * Lg(s.recent_commits + 0.5 * s.recent_contributions) + Math.min(velocity, 16) * 0.85,
-    // Racecraft: every PR into someone else's field is a position gained;
+    // Racecraft: opened PRs are not necessarily accepted;
     // reviews are the wheel-to-wheel it took to get there.
-    rac: 38 + 13 * Lg(s.prs_to_others) + 9 * Lg(s.reviews),
+    rac: 38 + 8 * Lg(s.prs_opened) + 14 * Lg(s.reviews),
     // Awareness: hazards flagged early plus race-by-race presence. The
     // stewards never see the driver who shows up every session.
-    awa: 34 + 12 * Lg(s.issues_closed) + 18 * Math.min(s.active_days_recent / 240, 1),
+    awa: 34 + 12 * Lg(s.issues_raised) + 18 * Math.min(s.active_days_recent / 240, 1),
     // Experience: seasons raced and mileage banked, weighted toward results.
     exp: 28 + 10 * Lg(s.total_contributions_lifetime) + 2.0 * Math.min(s.active_years, 12),
     // Tyre management: looking after the rubber over a stint — race-by-race
@@ -53,6 +53,29 @@ function rawStats(s: Signals): Stats {
     tyr: 34 + 16 * Math.min(s.active_days_recent / 240, 1) + 3 * Math.min(s.active_years, 12),
     // Wet pace: when the rain comes, the greats adapt. Range across languages
     // and conditions is wet-weather pace.
+    wet: 36 + 13 * Lg(s.languages + 1) + 6 * Math.min(s.languages / 12, 1),
+  };
+  for (const k of STATS) o[k] = clamp(Math.round(o[k]), 1, 99);
+  return o;
+}
+
+// §2.1 — the duel's current-form scale. Same six attributes, but only signals
+// from this season: no lifetime contributions, no total stars/followers, no
+// account age. This is deliberately not the shaped card portrait — it is the
+// common-scale form a head-to-head can compare between two drivers.
+function currentFormStats(s: Signals): Stats {
+  const velocity = s.recent_commits / Math.max(s.active_days_recent, 1);
+  const weeks = s.recent_calendar?.length
+    ? s.recent_calendar.filter((w) => w > 0).length
+    : Math.round(s.active_days_recent / 7);
+  const o: Stats = {
+    pac: 34 + 12 * Lg(s.recent_commits + 0.5 * s.recent_contributions) + Math.min(velocity, 16) * 0.85,
+    rac: 38 + 8 * Lg(s.prs_opened) + 14 * Lg(s.reviews),
+    awa: 34 + 12 * Lg(s.issues_raised) + 18 * Math.min(s.active_days_recent / 240, 1),
+    // Season experience: weeks on the grid this year, backed by recent volume.
+    exp: 30 + 18 * Math.min(weeks / 52, 1) + 10 * Lg(s.recent_contributions),
+    // Tyre management: race-by-race presence this season, not career tenure.
+    tyr: 34 + 16 * Math.min(s.active_days_recent / 240, 1) + 6 * Math.min(weeks / 52, 1),
     wet: 36 + 13 * Lg(s.languages + 1) + 6 * Math.min(s.languages / 12, 1),
   };
   for (const k of STATS) o[k] = clamp(Math.round(o[k]), 1, 99);
@@ -160,7 +183,7 @@ function archetypeFromShape(st: Stats, s: Signals, finish: Finish): Archetype {
     return { name: "Rainmaster", blurb: "adapts to any conditions: " + s.languages + " languages on the books" };
   if (top[0] === "pac") return { name: "Quali Monster", blurb: "raw one-lap pace: commits faster than the field" };
   if (top[0] === "rac")
-    return { name: "Streetfighter", blurb: "works through the pack: PRs landed through heavy review traffic" };
+    return { name: "Streetfighter", blurb: "works through the pack: pull requests and code review activity" };
   if (top[0] === "awa")
     return { name: "The Metronome", blurb: "never in the stewards' room: shows up every session, flags every hazard" };
   return { name: "The Veteran", blurb: "races banked across seasons: results that outlast the hype cycles" };
@@ -197,9 +220,9 @@ function buildReport(s: Signals): Report {
     },
     metrics: [
       metric("laps", s.recent_commits),
-      metric("overtakes", s.prs_to_others),
+      metric("overtakes", s.prs_opened),
       metric("battles", s.reviews),
-      metric("hazards", s.issues_closed),
+      metric("hazards", s.issues_raised),
       metric("seasons", s.active_years),
       metric("silverware", s.total_stars_owned),
       metric("grandstand", s.followers),
@@ -210,14 +233,17 @@ function buildReport(s: Signals): Report {
 
 export function buildCard(s: Signals): Card {
   const stats = spike(applyTension(zscore(rawStats(s))), center(s));
+  const form = currentFormStats(s);
   const baseRTG = weightedRTG(stats);
+  const formRTG = weightedRTG(form);
   const L = legacyScore(s);
+  const legacyPoints = Math.round(K.legacy.bonusMax * L);
 
   // Founders get a forced rating (>89) and the bespoke founder tier, driven
   // straight through so the champion gate can't hijack the look.
   const login = s.login.toLowerCase();
   const founder = FOUNDERS[login];
-  let rtg = founder ? FOUNDER_RTG[login] : clamp(baseRTG + Math.round(K.legacy.bonusMax * L), 1, 99);
+  let rtg = founder ? FOUNDER_RTG[login] : clamp(baseRTG + legacyPoints, 1, 99);
   // Torvalds is the measuring stick: force his headline number and keep every
   // other card at least one point below it.
   rtg = login === GOAT_LOGIN ? GOAT_RTG : Math.min(rtg, RIVAL_RTG_CAP);
@@ -232,7 +258,10 @@ export function buildCard(s: Signals): Card {
     avatarUrl: s.avatarUrl,
     country: countryForLogin(s.login, s.location),
     stats,
+    formStats: form,
     baseRTG,
+    formRTG,
+    legacyPoints,
     rtg,
     number: driverNumber(s.login, rtg),
     finish,

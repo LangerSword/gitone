@@ -25,8 +25,10 @@ export interface Duel {
   score: Record<DuelSide, number>;
   /** null = Draw. */
   winner: DuelSide | null;
-  /** true when a level scoreline was decided by RTG (countback). */
+  /** true when a level scoreline was decided by legacy or form countback. */
   onCountback: boolean;
+  /** Which countback decided a level scoreline, if any. */
+  countbackKind: "legacy" | "form" | null;
   /** Same login in both cars — a test session, always a Draw. */
   testSession: boolean;
   receipts: DuelReceipt[];
@@ -80,8 +82,8 @@ export function computeDuel(challenger: Card, opponent: Card): Duel {
     challenger.login.toLowerCase() === opponent.login.toLowerCase();
 
   const rows: DuelRow[] = STATS.map((key) => {
-    const a = challenger.stats[key];
-    const b = opponent.stats[key];
+    const a = challenger.formStats[key];
+    const b = opponent.formStats[key];
     return {
       key,
       label: STAT_LABELS[key],
@@ -97,15 +99,23 @@ export function computeDuel(challenger: Card, opponent: Card): Duel {
     opponent: tally.b,
   };
 
-  // Scoreline first; RTG countback only when level; Draw when both level.
+  // Simple first: most sectors wins. Only a level scoreline goes to countback;
+  // legacy points decide, then the scouted form rating. The card's headline
+  // RTG never enters — founder status must not win a duel.
   let winner: DuelSide | null = null;
   let onCountback = false;
+  let countbackKind: "legacy" | "form" | null = null;
   if (!testSession) {
     if (score.challenger !== score.opponent) {
       winner = score.challenger > score.opponent ? "challenger" : "opponent";
-    } else if (challenger.rtg !== opponent.rtg) {
-      winner = challenger.rtg > opponent.rtg ? "challenger" : "opponent";
+    } else if (challenger.legacyPoints !== opponent.legacyPoints) {
+      winner = challenger.legacyPoints > opponent.legacyPoints ? "challenger" : "opponent";
       onCountback = true;
+      countbackKind = "legacy";
+    } else if (challenger.formRTG !== opponent.formRTG) {
+      winner = challenger.formRTG > opponent.formRTG ? "challenger" : "opponent";
+      onCountback = true;
+      countbackKind = "form";
     }
   }
 
@@ -122,6 +132,7 @@ export function computeDuel(challenger: Card, opponent: Card): Duel {
     score,
     winner,
     onCountback,
+    countbackKind,
     testSession,
     receipts,
   };

@@ -13,6 +13,8 @@ export function WarmOnView({
   login,
   a,
   b,
+  country,
+  team,
   selector,
   exclude = "[data-export-exclude]",
   delay = 1800,
@@ -21,13 +23,14 @@ export function WarmOnView({
   login?: string;
   a?: string;
   b?: string;
+  country?: string | null;
+  team?: string | null;
   selector: string;
   exclude?: string;
   delay?: number;
 }) {
   useEffect(() => {
     let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
 
     const run = async () => {
       let node: HTMLElement | null = null;
@@ -42,7 +45,7 @@ export function WarmOnView({
         // still get their bytes from R2, which is the authoritative store.
         const cacheKey = kind === "teaser" ? `/__preview/teaser/${a}/${b}` : null;
         const store = cacheKey && typeof caches !== "undefined"
-          ? await caches.open("gitone-previews-v1").catch(() => null)
+          ? await caches.open("gitone-previews-v2").catch(() => null)
           : null;
         let blob: Blob | null = null;
         if (store && cacheKey) {
@@ -50,20 +53,33 @@ export function WarmOnView({
           if (hit) blob = await hit.blob();
         }
         if (!blob) {
-          blob = kind === "teaser"
-            ? await captureVersusPoster(a ?? "", b ?? "")
-            : await captureNode(node, (clone) =>
-                toBlob(clone, { pixelRatio: 2, cacheBust: true, backgroundColor: undefined }),
-                { exclude },
-              );
+          // The teaser composes from warmed card PNGs, which are cold on a
+          // cache miss. Fall back to the live DOM so the warm still lands a
+          // real image in R2 instead of erroring out.
+          if (kind === "teaser") {
+            try {
+              blob = await captureVersusPoster(a ?? "", b ?? "");
+            } catch {
+              blob = null;
+            }
+          }
+          if (!blob) {
+            blob = await captureNode(node, (clone) =>
+              toBlob(clone, { pixelRatio: 2, cacheBust: true, backgroundColor: undefined }),
+              { exclude },
+            );
+          }
           if (blob && store && cacheKey) {
             await store.put(cacheKey, new Response(blob, { headers: { "Content-Type": "image/png" } })).catch(() => {});
           }
         }
         if (!blob || !alive) return;
+        const variant = country || team
+          ? `&country=${encodeURIComponent(country ?? "")}&team=${encodeURIComponent(team ?? "")}`
+          : "";
         const qs =
           kind === "card"
-            ? `kind=card&login=${encodeURIComponent(login ?? "")}`
+            ? `kind=card&login=${encodeURIComponent(login ?? "")}${variant}`
             : `kind=teaser&a=${encodeURIComponent(a ?? "")}&b=${encodeURIComponent(b ?? "")}`;
         await fetch(`/api/cache-image?${qs}`, {
           method: "POST",
@@ -78,7 +94,7 @@ export function WarmOnView({
       }
     };
 
-    timer = setTimeout(() => {
+    const timer = setTimeout(() => {
       const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
       if (idle) idle(run, { timeout: 4000 });
       else run();
@@ -88,7 +104,7 @@ export function WarmOnView({
       alive = false;
       clearTimeout(timer);
     };
-  }, [kind, login, a, b, selector, exclude, delay]);
+  }, [kind, login, a, b, country, team, selector, exclude, delay]);
 
   return null;
 }
